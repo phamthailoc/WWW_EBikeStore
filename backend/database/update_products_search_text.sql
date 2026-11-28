@@ -4,3 +4,6 @@
 -- Apply with: mysql -u root -p ebike_db < update_products_search_text.sql
 
 ALTER TABLE products ADD COLUMN IF NOT EXISTS search_text LONGTEXT NULL;
+
+-- The default brand of a specification is the store brand (it was a competitor name). Existing rows keep their brand.
+ALTER TABLE product_specifications ALTER COLUMN brand SET DEFAULT 'KINETIC';

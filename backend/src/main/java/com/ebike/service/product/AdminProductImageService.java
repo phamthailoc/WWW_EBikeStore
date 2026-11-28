@@ -279,7 +279,8 @@ public class AdminProductImageService {
         if (!declared.equals(detectImageType(content))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nội dung tệp không phải ảnh " + declared.substring("image/".length()).toUpperCase(Locale.ROOT) + " hợp lệ.");
         }
-        return contentType.trim();
+        // Only the non-standard alias is normalised; every other declared type is stored as given.
+        return contentType.trim().equalsIgnoreCase("image/jpg") ? "image/jpeg" : contentType.trim();
     }
 
     /** The image format the first bytes show (magic numbers), or null when they are none of the allowed formats. */

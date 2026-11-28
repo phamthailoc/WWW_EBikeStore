@@ -62,6 +62,26 @@ class ProductEntitiesTest {
     }
 
     @Test
+    void searchTextCoversNameAndDescriptionWithoutAccents() {
+        Product product = new Product();
+        product.setName("Xe Điện Đạp");
+        product.setDescription("Quãng đường DÀI");
+        ReflectionTestUtils.invokeMethod(product, "onCreate");
+        assertThat(product.getSearchText()).isEqualTo("xe dien dap quang duong dai");
+    }
+
+    @Test
+    void updateCallbackRefreshesSearchTextAfterANameOrDescriptionChange() {
+        Product product = new Product();
+        product.setName("Cũ");
+        ReflectionTestUtils.invokeMethod(product, "onCreate");
+        product.setName("Mới");
+        product.setDescription("Pin lớn");
+        ReflectionTestUtils.invokeMethod(product, "onUpdate");
+        assertThat(product.getSearchText()).isEqualTo("moi pin lon");
+    }
+
+    @Test
     void variantAndCategoryDefaults() {
         ProductVariant variant = new ProductVariant();
         assertThat(variant.getActive()).isTrue();

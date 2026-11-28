@@ -115,7 +115,7 @@ CREATE TABLE `product_specifications` (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     product_id BIGINT UNIQUE NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     model_code VARCHAR(100),
-    brand VARCHAR(100) NOT NULL DEFAULT 'Yadea-style',
+    brand VARCHAR(100) NOT NULL DEFAULT 'KINETIC',
     vehicle_type VARCHAR(50) NOT NULL DEFAULT 'E_SCOOTER',
     battery_type VARCHAR(50),
     battery_capacity_ah DECIMAL(8, 2),

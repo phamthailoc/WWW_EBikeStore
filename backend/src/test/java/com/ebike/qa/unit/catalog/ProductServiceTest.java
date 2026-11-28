@@ -207,7 +207,11 @@ class ProductServiceTest {
         recorder.describe(capturedSpec());
         String pattern = (String) recorder.rawCalls.get("like").get(0)[1];
         String searched = pattern.substring(1, pattern.length() - 1);
-        String stored = com.ebike.util.SearchTextFolder.fold("Xe điện Kinetic"); // what products.search_text holds
+        Product saved = new Product();
+        saved.setName("Xe điện Kinetic");
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(saved, "onCreate"); // the @PrePersist hook fills search_text
+        String stored = saved.getSearchText();
+        assertThat(recorder.calls).anyMatch(call -> call.startsWith("like(searchText,"));
         assertThat(stored.contains(searched)).as("'xe dien' should find 'Xe điện Kinetic'").isTrue();
     }
 
@@ -219,7 +223,10 @@ class ProductServiceTest {
         SpecRecorder recorder = new SpecRecorder();
         recorder.describe(capturedSpec());
         String pattern = (String) recorder.rawCalls.get("like").get(0)[1];
-        assertThat(com.ebike.util.SearchTextFolder.fold("Xe điện Kinetic")).matches(java.util.regex.Pattern.compile(pattern.replace("%", ".*")));
+        Product saved = new Product();
+        saved.setName("Xe điện Kinetic");
+        saved.refreshSearchText();
+        assertThat(saved.getSearchText()).matches(java.util.regex.Pattern.compile(pattern.replace("%", ".*")));
     }
 
     /**

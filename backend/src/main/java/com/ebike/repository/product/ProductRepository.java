@@ -16,9 +16,6 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     @Query("select distinct p from Product p left join fetch p.variants order by p.name asc")
     java.util.List<Product> findAllWithVariants();
 
-    /** Rows inserted by SQL (seed files) that have no folded search text yet; see ProductSearchTextBackfill. */
-    java.util.List<Product> findBySearchTextIsNull();
-
     boolean existsBySlug(String slug);
 
     boolean existsBySlugAndIdNot(String slug, Long id);

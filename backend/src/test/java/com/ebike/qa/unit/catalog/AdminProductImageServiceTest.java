@@ -118,6 +118,13 @@ class AdminProductImageServiceTest {
     }
 
     @Test
+    void jpgAliasIsStoredAndUploadedAsImageJpeg() {
+        MockMultipartFile file = new MockMultipartFile("file", "a.jpg", "image/jpg", imageBytes("image/jpeg"));
+        assertThat(upload(file, null, null, null).mimeType()).isEqualTo("image/jpeg");
+        verify(storage).upload(anyString(), any(byte[].class), eq("image/jpeg"));
+    }
+
+    @Test
     void nullAndEmptyFilesAreBadRequestsAndNothingIsUploaded() {
         status(() -> service.uploadImage(5L, null, null, null, null, null), HttpStatus.BAD_REQUEST);
         status(() -> upload(png("a.png", new byte[0]), null, null, null), HttpStatus.BAD_REQUEST);

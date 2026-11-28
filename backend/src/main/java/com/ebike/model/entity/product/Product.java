@@ -92,7 +92,12 @@ public class Product {
     }
 
     public void refreshSearchText() {
-        searchText = SearchTextFolder.fold(name + " " + (description == null ? "" : description));
+        searchText = expectedSearchText();
+    }
+
+    /** What search_text must hold for the current name and description. */
+    public String expectedSearchText() {
+        return SearchTextFolder.fold(name + " " + (description == null ? "" : description));
     }
 
     public String getSearchText() {

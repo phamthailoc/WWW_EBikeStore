@@ -12,7 +12,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Products inserted by SQL (the setup and seed files) have no {@code search_text}. At startup the rows where it is null are filled, so the
+ * Products inserted by SQL (the setup and seed files) have no {@code search_text}. At startup the rows where it is null or out of date are refreshed, so the
  * accent-insensitive search finds them. Products saved by the application get the text from the entity callbacks.
  */
 @Component
@@ -32,10 +32,13 @@ public class ProductSearchTextBackfill {
     public void fillMissingSearchText() {
         try {
             Integer filled = transactionTemplate.execute(status -> {
-                List<Product> missing = productRepository.findBySearchTextIsNull();
-                missing.forEach(Product::refreshSearchText);
-                productRepository.saveAll(missing);
-                return missing.size();
+                // The catalogue is small: check every row, so rows changed by SQL (null or out-of-date text) are fixed too.
+                List<Product> stale = productRepository.findAll().stream()
+                    .filter(product -> !product.expectedSearchText().equals(product.getSearchText()))
+                    .toList();
+                stale.forEach(Product::refreshSearchText);
+                productRepository.saveAll(stale);
+                return stale.size();
             });
             if (filled != null && filled > 0) {
                 LOGGER.info("Filled search_text for {} product(s).", filled);
