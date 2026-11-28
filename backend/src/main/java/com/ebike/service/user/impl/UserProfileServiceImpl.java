@@ -136,6 +136,12 @@ public class UserProfileServiceImpl implements UserProfileService {
         if (street.length() > 255) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Địa chỉ cụ thể không được vượt quá 255 ký tự.");
         }
+        if (request.postalCode() != null && request.postalCode().length() > 20) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã bưu chính không được vượt quá 20 ký tự.");
+        }
+        if (request.country() != null && request.country().trim().length() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quốc gia không được vượt quá 100 ký tự.");
+        }
     }
 
     private String countryOrDefault(String country) {

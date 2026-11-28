@@ -191,6 +191,19 @@ class UserProfileServiceTest {
     }
 
     @Test
+    void createAddress_postalCodeOver20_countryOver100_are400() {
+        assertThatThrownBy(() -> service.createAddress(5L, new UserAddressRequest("SHIPPING", "123 Nguyen Trai, P1", "Hà Nội", "9".repeat(21), null, false), meAuth))
+            .satisfies(t -> assertStatus(t, HttpStatus.BAD_REQUEST));
+        assertThatThrownBy(() -> service.createAddress(5L, new UserAddressRequest("SHIPPING", "123 Nguyen Trai, P1", "Hà Nội", "70000", "c".repeat(5000), false), meAuth))
+            .satisfies(t -> assertStatus(t, HttpStatus.BAD_REQUEST));
+        when(addresses.findByIdAndUserId(1L, 5L)).thenReturn(Optional.of(saved(1, me, false)));
+        assertThatThrownBy(() -> service.updateAddress(5L, 1L, new UserAddressRequest("SHIPPING", "123 Nguyen Trai, P1", "Hà Nội", "70000", "c".repeat(101), false), meAuth))
+            .satisfies(t -> assertStatus(t, HttpStatus.BAD_REQUEST));
+        verify(addresses, never()).save(any());
+        service.createAddress(5L, new UserAddressRequest("SHIPPING", "123 Nguyen Trai, P1", "Hà Nội", "9".repeat(20), "c".repeat(100), false), meAuth);
+    }
+
+    @Test
     void createAddress_cityRequired_max100() {
         assertThatThrownBy(() -> service.createAddress(5L, addr("123 Nguyen Trai, P1", null, false), meAuth)).satisfies(t -> assertStatus(t, HttpStatus.BAD_REQUEST));
         assertThatThrownBy(() -> service.createAddress(5L, addr("123 Nguyen Trai, P1", "  ", false), meAuth)).satisfies(t -> assertStatus(t, HttpStatus.BAD_REQUEST));

@@ -73,6 +73,22 @@ public class ApiExceptionHandler {
         return badRequest("Dữ liệu không hợp lệ hoặc quá dài.");
     }
 
+    /**
+     * MariaDB reports "Data too long for column" through a driver exception that Spring files under another DataAccessException type,
+     * so it is recognised by the SQL state (22001) or the vendor code (1406) down the cause chain. Anything else keeps its old handling
+     * (the exception is passed on, so a real SQL fault is still a server error).
+     */
+    @ExceptionHandler(org.springframework.dao.DataAccessException.class)
+    public ResponseEntity<ApiErrorResponse> handleDataAccess(org.springframework.dao.DataAccessException exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
+            if (cause instanceof java.sql.SQLException sql && ("22001".equals(sql.getSQLState()) || sql.getErrorCode() == 1406)) {
+                LOG.warn("Database refused a value that is too long: {}", sql.getMessage());
+                return badRequest("Dữ liệu không hợp lệ hoặc quá dài.");
+            }
+        }
+        throw exception;
+    }
+
     private static ResponseEntity<ApiErrorResponse> badRequest(String message) {
         HttpStatus status = HttpStatus.BAD_REQUEST;
         return ResponseEntity.status(status)

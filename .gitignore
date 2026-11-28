@@ -54,3 +54,6 @@ __pycache__/
 # Local database snapshots contain development account/order data
 /archive/local-database-backups/
 
+
+# Mails captured by the QA fake SMTP sink (contain OTP codes and test addresses)
+/QA/tools/mails/

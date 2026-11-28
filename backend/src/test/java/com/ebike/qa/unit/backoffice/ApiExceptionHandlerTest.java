@@ -79,4 +79,21 @@ class ApiExceptionHandlerTest {
             .anyMatch(c -> c.isAssignableFrom(org.springframework.dao.DataIntegrityViolationException.class));
         assertThat(handles).isTrue();
     }
+
+    /** MariaDB "Data too long" arrives as an InvalidDataAccessResourceUsageException caused by an SQLSyntaxErrorException with SQLState 22001. */
+    @Test
+    void dataTooLongFromTheDriverIsA400WithoutSql() {
+        var cause = new java.sql.SQLSyntaxErrorException("(conn=5) Data too long for column 'country' at row 1", "22001", 1406);
+        var exception = new org.springframework.dao.InvalidDataAccessResourceUsageException("could not execute statement [insert into user_addresses ...]", cause);
+        var response = new ApiExceptionHandler().handleDataAccess(exception);
+        assertThat(response.getStatusCode().value()).isEqualTo(400);
+        assertThat(response.getBody().message()).doesNotContain("insert").doesNotContain("country").doesNotContain("SQL");
+    }
+
+    @Test
+    void aRealSqlSyntaxErrorIsNotTurnedInto400() {
+        var cause = new java.sql.SQLSyntaxErrorException("You have an error in your SQL syntax", "42000", 1064);
+        var exception = new org.springframework.dao.InvalidDataAccessResourceUsageException("bad sql", cause);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new ApiExceptionHandler().handleDataAccess(exception)).isSameAs(exception);
+    }
 }
