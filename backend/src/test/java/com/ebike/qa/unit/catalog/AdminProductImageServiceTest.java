@@ -25,7 +25,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -60,8 +59,34 @@ class AdminProductImageServiceTest {
         when(images.save(any(ProductImage.class))).thenAnswer(i -> i.getArgument(0));
     }
 
+    private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+
+    /** A PNG upload: the given bytes follow the PNG signature (empty content stays empty). */
     private static MockMultipartFile png(String name, byte[] bytes) {
-        return new MockMultipartFile("file", name, "image/png", bytes);
+        return new MockMultipartFile("file", name, "image/png", bytes.length == 0 ? bytes : withPrefix(PNG_SIGNATURE, bytes));
+    }
+
+    private static byte[] withPrefix(byte[] prefix, byte[] rest) {
+        byte[] all = java.util.Arrays.copyOf(prefix, prefix.length + rest.length);
+        System.arraycopy(rest, 0, all, prefix.length, rest.length);
+        return all;
+    }
+
+    private static byte[] imageBytes(String type) {
+        return switch (type.toLowerCase(java.util.Locale.ROOT)) {
+            case "image/jpeg" -> new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0};
+            case "image/webp" -> "RIFF....WEBPVP8 ".getBytes(StandardCharsets.ISO_8859_1);
+            case "image/gif" -> "GIF89a...".getBytes(StandardCharsets.ISO_8859_1);
+            default -> withPrefix(PNG_SIGNATURE, new byte[] {1});
+        };
+    }
+
+    private static String sha256(byte[] bytes) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static void status(Runnable call, HttpStatus expected) {
@@ -77,10 +102,10 @@ class AdminProductImageServiceTest {
 
     @Test
     void uploadStoresMetadataChecksumAndPublicUrl() {
-        byte[] bytes = "abc".getBytes(StandardCharsets.UTF_8);
-        AdminProductImageDto dto = upload(png("front view.png", bytes), null, null, null);
-        assertThat(dto.checksumSha256()).isEqualTo("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
-        assertThat(dto.fileSize()).isEqualTo(3L);
+        byte[] bytes = withPrefix(PNG_SIGNATURE, "abc".getBytes(StandardCharsets.UTF_8));
+        AdminProductImageDto dto = upload(png("front view.png", "abc".getBytes(StandardCharsets.UTF_8)), null, null, null);
+        assertThat(dto.checksumSha256()).isEqualTo(sha256(bytes));
+        assertThat(dto.fileSize()).isEqualTo(11L);
         assertThat(dto.mimeType()).isEqualTo("image/png");
         assertThat(dto.altText()).isEqualTo("alt");
         assertThat(dto.sortOrder()).isZero();
@@ -114,7 +139,7 @@ class AdminProductImageServiceTest {
     @ParameterizedTest
     @ValueSource(strings = {"image/png", "image/jpeg", "image/webp", "IMAGE/PNG", "image/gif"})
     void imageContentTypesAreAccepted(String type) {
-        assertThat(upload(new MockMultipartFile("file", "a.img", type, new byte[] {1}), null, null, null).mimeType()).isEqualTo(type);
+        assertThat(upload(new MockMultipartFile("file", "a.img", type, imageBytes(type)), null, null, null).mimeType()).isEqualTo(type);
     }
 
     /**
@@ -122,16 +147,14 @@ class AdminProductImageServiceTest {
      * posted as "image/png" is stored in the public bucket. AdminProductImageService.java:264-270.
      */
     @Test
-    @Tag("bug")
-    void bug_declaredImageTypeIsNotVerifiedAgainstContent() {
-        MockMultipartFile fake = png("evil.png", "MZ\u0090\u0000 this is an executable".getBytes(StandardCharsets.ISO_8859_1));
+    void regression_declaredImageTypeIsNotVerifiedAgainstContent() {
+        MockMultipartFile fake = new MockMultipartFile("file", "evil.png", "image/png", "MZ\u0090\u0000 this is an executable".getBytes(StandardCharsets.ISO_8859_1));
         status(() -> upload(fake, null, null, null), HttpStatus.BAD_REQUEST);
     }
 
     /** Expected: scripts-capable SVG is not accepted as a product photo. Actual: "image/svg+xml" passes the image/ prefix check. */
     @Test
-    @Tag("bug")
-    void bug_svgWithScriptIsAcceptedAsProductImage() {
+    void regression_svgWithScriptIsAcceptedAsProductImage() {
         MockMultipartFile svg = new MockMultipartFile("file", "x.svg", "image/svg+xml", "<svg onload=alert(1)/>".getBytes(StandardCharsets.UTF_8));
         status(() -> upload(svg, null, null, null), HttpStatus.BAD_REQUEST);
     }
@@ -171,8 +194,7 @@ class AdminProductImageServiceTest {
 
     /** Expected: an S3 key is at most 1024 bytes, so a very long file name is shortened or refused (400). Actual: it is put in the key as is. */
     @Test
-    @Tag("bug")
-    void bug_veryLongFilenameProducesAnOversizedS3Key() {
+    void regression_veryLongFilenameProducesAnOversizedS3Key() {
         String key;
         try {
             key = upload(png("a".repeat(3000) + ".png", new byte[] {1}), null, null, null).s3Key();

@@ -15,7 +15,6 @@ import com.ebike.service.chatbot.GeminiChatClient;
 import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpMethod;
@@ -153,8 +152,7 @@ class GeminiChatClientTest {
      * retried maxAttempts times. GeminiChatClient.java:66-74.
      */
     @Test
-    @Tag("bug")
-    void bug_clientErrorsLikeBadApiKeyAreRetried() {
+    void regression_clientErrorsLikeBadApiKeyAreRetried() {
         server.expect(once(), requestTo(url("main"))).andRespond(withStatus(HttpStatus.FORBIDDEN));
         assertThat(client.generateAnswer("q")).isNull();
         server.verify();
