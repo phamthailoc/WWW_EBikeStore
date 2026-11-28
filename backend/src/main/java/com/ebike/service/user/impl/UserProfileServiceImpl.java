@@ -73,7 +73,7 @@ public class UserProfileServiceImpl implements UserProfileService {
         address.setUser(user);
         address.setAddressType(parseAddressType(request.addressType()));
         address.setStreet(request.street().trim());
-        address.setCity(request.city().trim());
+        address.setCity(com.ebike.common.validation.VietnamProvinces.require(request.city().trim()));
         address.setPostalCode(request.postalCode());
         address.setCountry(countryOrDefault(request.country()));
         address.setDefaultAddress(request != null && Boolean.TRUE.equals(request.isDefault()));
@@ -96,7 +96,7 @@ public class UserProfileServiceImpl implements UserProfileService {
         validateAddress(request);
         address.setAddressType(parseAddressType(request.addressType()));
         address.setStreet(request.street().trim());
-        address.setCity(request.city().trim());
+        address.setCity(com.ebike.common.validation.VietnamProvinces.require(request.city().trim()));
         address.setPostalCode(request.postalCode());
         address.setCountry(countryOrDefault(request.country()));
         address.setDefaultAddress(request != null && Boolean.TRUE.equals(request.isDefault()));
@@ -128,12 +128,19 @@ public class UserProfileServiceImpl implements UserProfileService {
         if (city.isEmpty() || city.length() > 100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn tỉnh/thành phố.");
         }
+        com.ebike.common.validation.VietnamProvinces.require(city);
         if (street.length() < MIN_STREET_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                 "Địa chỉ cụ thể quá ngắn. Vui lòng nhập số nhà, tên đường và phường/xã.");
         }
         if (street.length() > 255) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Địa chỉ cụ thể không được vượt quá 255 ký tự.");
+        }
+        if (request.postalCode() != null && request.postalCode().length() > 20) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã bưu chính không được vượt quá 20 ký tự.");
+        }
+        if (request.country() != null && request.country().trim().length() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quốc gia không được vượt quá 100 ký tự.");
         }
     }
 
