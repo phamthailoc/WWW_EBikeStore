@@ -18,10 +18,10 @@
     {
       "source_group": "xe-máy-điện-có-bàn-đạp-dibao-amy",
       "category": {
-        "name": "Xe điện",
-        "slug": "xe-dien",
-        "description": "Xe sử dụng động cơ điện.",
-        "vehicle_type": "E_SCOOTER"
+        "name": "Xe máy điện",
+        "slug": "xe-may-dien",
+        "description": "Xe máy điện chạy trên 25 km/h hoặc trên 250 W.",
+        "vehicle_type": "E_MOTORBIKE"
       },
       "product": {
         "name": "DIBAO Amy",
@@ -170,10 +170,10 @@
     {
       "source_group": "xe-máy-điện-có-bàn-đạp-dibao-ella",
       "category": {
-        "name": "Xe điện",
-        "slug": "xe-dien",
-        "description": "Xe sử dụng động cơ điện.",
-        "vehicle_type": "E_SCOOTER"
+        "name": "Xe máy điện",
+        "slug": "xe-may-dien",
+        "description": "Xe máy điện chạy trên 25 km/h hoặc trên 250 W.",
+        "vehicle_type": "E_MOTORBIKE"
       },
       "product": {
         "name": "DIBAO Ella",
@@ -322,10 +322,10 @@
     {
       "source_group": "xe-máy-điện-có-bàn-đạp-dibao-queen",
       "category": {
-        "name": "Xe điện",
-        "slug": "xe-dien",
-        "description": "Xe sử dụng động cơ điện.",
-        "vehicle_type": "E_SCOOTER"
+        "name": "Xe máy điện",
+        "slug": "xe-may-dien",
+        "description": "Xe máy điện chạy trên 25 km/h hoặc trên 250 W.",
+        "vehicle_type": "E_MOTORBIKE"
       },
       "product": {
         "name": "DIBAO Queen",
@@ -494,10 +494,10 @@
     {
       "source_group": "xe-máy-điện-có-bàn-đạp-dibao-ryan",
       "category": {
-        "name": "Xe điện",
-        "slug": "xe-dien",
-        "description": "Xe sử dụng động cơ điện.",
-        "vehicle_type": "E_SCOOTER"
+        "name": "Xe máy điện",
+        "slug": "xe-may-dien",
+        "description": "Xe máy điện chạy trên 25 km/h hoặc trên 250 W.",
+        "vehicle_type": "E_MOTORBIKE"
       },
       "product": {
         "name": "DIBAO Ryan",
@@ -655,10 +655,10 @@
     {
       "source_group": "xe-máy-điện-có-bàn-đạp-dibao-s-one",
       "category": {
-        "name": "Xe điện",
-        "slug": "xe-dien",
-        "description": "Xe sử dụng động cơ điện.",
-        "vehicle_type": "E_SCOOTER"
+        "name": "Xe máy điện",
+        "slug": "xe-may-dien",
+        "description": "Xe máy điện chạy trên 25 km/h hoặc trên 250 W.",
+        "vehicle_type": "E_MOTORBIKE"
       },
       "product": {
         "name": "DIBAO S One",
@@ -1788,10 +1788,10 @@
     {
       "source_group": "xe-máy-điện-dibao-keva",
       "category": {
-        "name": "Xe điện",
-        "slug": "xe-dien",
-        "description": "Xe sử dụng động cơ điện.",
-        "vehicle_type": "E_SCOOTER"
+        "name": "Xe máy điện",
+        "slug": "xe-may-dien",
+        "description": "Xe máy điện chạy trên 25 km/h hoặc trên 250 W.",
+        "vehicle_type": "E_MOTORBIKE"
       },
       "product": {
         "name": "DIBAO Keva",
@@ -2173,10 +2173,10 @@
     {
       "source_group": "xe-máy-điện-dibao-mxs",
       "category": {
-        "name": "Xe điện",
-        "slug": "xe-dien",
-        "description": "Xe sử dụng động cơ điện.",
-        "vehicle_type": "E_SCOOTER"
+        "name": "Xe máy điện",
+        "slug": "xe-may-dien",
+        "description": "Xe máy điện chạy trên 25 km/h hoặc trên 250 W.",
+        "vehicle_type": "E_MOTORBIKE"
       },
       "product": {
         "name": "DIBAO Mxs",
@@ -3215,10 +3215,10 @@
     {
       "source_group": "xe-máy-điện-dibao-rosa",
       "category": {
-        "name": "Xe điện",
-        "slug": "xe-dien",
-        "description": "Xe sử dụng động cơ điện.",
-        "vehicle_type": "E_SCOOTER"
+        "name": "Xe máy điện",
+        "slug": "xe-may-dien",
+        "description": "Xe máy điện chạy trên 25 km/h hoặc trên 250 W.",
+        "vehicle_type": "E_MOTORBIKE"
       },
       "product": {
         "name": "DIBAO Rosa",
