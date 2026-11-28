@@ -127,8 +127,7 @@ class WarrantyRulesTest {
     }
 
     @Test
-    @Tag("bug")
-    void bug_isKnownStatusNullMustBeFalse() {
+    void regression_isKnownStatusNullMustBeFalse() {
         // Expected: false (canMove() guards null the same way). Actual: NullPointerException from Map.of(..).containsKey(null).
         // WarrantyRules.java: isKnownStatus
         assertThat(WarrantyRules.isKnownStatus(null)).isFalse();
@@ -146,8 +145,7 @@ class WarrantyRulesTest {
     }
 
     @Test
-    @Tag("bug")
-    void bug_describeNullMilestoneMustNotThrow() {
+    void regression_describeNullMilestoneMustNotThrow() {
         // Expected: an unreadable milestone (null included) is returned as-is: the method swallows unparsable text on purpose.
         // Actual: Period.parse(null) throws NullPointerException; only DateTimeParseException is caught.
         // MaintenanceMilestones.java:12-26

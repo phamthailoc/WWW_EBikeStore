@@ -10,6 +10,9 @@ public final class MaintenanceMilestones {
     }
 
     public static String describe(String milestone) {
+        if (milestone == null) {
+            return milestone;
+        }
         try {
             Period period = Period.parse(milestone).normalized();
             long months = period.toTotalMonths();

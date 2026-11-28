@@ -129,8 +129,7 @@ class StockHistoryAndLedgerTest {
     }
 
     @Test
-    @Tag("bug")
-    void bug_beforeIdZeroIsFirstPageSoItShouldCarryBalances() {
+    void regression_beforeIdZeroIsFirstPageSoItShouldCarryBalances() {
         // Expected: beforeId<=0 is normalised to "first page" (Long.MAX_VALUE) so the balances should be returned like page one.
         // Actual: balances are skipped because the check is `beforeId == null`.
         // StockHistoryService.java:324

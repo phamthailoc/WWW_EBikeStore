@@ -437,7 +437,7 @@ public final class TestRideRules {
 
     /** A customer may cancel an open booking until its slot begins; after that only the staff close it. */
     public static boolean canCustomerCancel(String status, LocalDateTime slotStart, LocalDateTime now) {
-        return OPEN.contains(status) && now.isBefore(slotStart);
+        return status != null && OPEN.contains(status) && now.isBefore(slotStart);
     }
 
     /**
