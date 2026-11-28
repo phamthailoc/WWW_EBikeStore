@@ -9,6 +9,7 @@ import com.ebike.model.entity.order.Showroom;
 import com.ebike.repository.order.ShowroomRepository;
 import com.ebike.model.entity.product.Product;
 import com.ebike.model.entity.product.ProductSpecification;
+import com.ebike.model.entity.product.VehicleType;
 import com.ebike.repository.product.ProductRepository;
 import com.ebike.service.admin.PricingService;
 import com.ebike.service.savings.SavingsService;
@@ -44,15 +45,18 @@ public class ChatbotService {
     private static final Logger LOGGER = LoggerFactory.getLogger(ChatbotService.class);
     /** Words too common to say what a question is about: they never make a FAQ match on their own (accent-folded). */
     private static final Set<String> GENERIC_FAQ_WORDS = Set.of(
-        "thoi", "gian", "bao", "lau", "gi", "mau", "gia", "nhieu", "xe", "ban", "di", "tu", "van", "so", "ho", "nhu", "cau", "nen",
-        "chon", "tam", "loi", "thong", "tin", "dang", "co", "km", "tien", "cua");
-    /** The only words a bare "how much?" may contain (accent-folded). */
+        "thoi", "thời", "gian", "bao", "bảo", "lau", "lâu", "gi", "gì", "mau", "mẫu", "gia", "giá", "nhieu", "nhiêu", "xe", "ban", "bán",
+        "di", "đi", "so", "số", "ho", "hộ", "nhu", "như", "cau", "cầu", "nen", "nên", "chon", "chọn", "tam", "tầm", "loi", "lỗi",
+        "thong", "thông", "tin", "dang", "đang", "co", "có", "km", "tien", "tiền", "cua", "của", "cửa", "đường", "nha", "nhà", "mua", "hang", "hàng");
+    /** The only words a bare "how much?" may contain (accent-folded; a bare "vay" is a loan, only "vậy" counts). */
     private static final Set<String> BARE_PRICE_WORDS = Set.of(
-        "gia", "bao", "nhieu", "tien", "bn", "may", "nhe", "a", "ah", "ha", "vay", "the", "xe", "oi", "ban", "cho", "minh", "hoi",
-        "la", "price", "how", "much", "cost", "is", "it", "does", "what", "whats");
+        "gia", "bao", "nhieu", "tien", "bn", "may", "nhe", "a", "ah", "ha", "the", "xe", "oi", "ban", "cho", "minh", "hoi", "la",
+        "price", "how", "much", "cost", "is", "it", "does", "what", "whats", "s", "trieu", "tr");
     private static final Set<String> PRICE_WORDS = Set.of("gia", "nhieu", "tien", "price", "much", "cost");
+    /** Folded text: [direction] number unit [digits] [tro len]; "2tr5" is 2.5M, "150 cu" is 150M, "1.500 trieu" is 1,500M. */
     private static final Pattern BUDGET = Pattern.compile(
-        "(?:(duoi|toi da|khong qua|under|below|max|tren|over|above|toi thieu|it nhat)\\s*)?(?<![\\p{L}\\p{N}.,])(\\d+(?:[.,]\\d+)?)\\s*(tram\\s*trieu|trieu|tr|ty|million|billion)(?![\\p{L}])");
+        "(?:(duoi|toi da|khong qua|under|below|max|tren|over|above|toi thieu|it nhat|hon|tu)\\s*(?:(?:khoang|tam|hon|gan)\\s*)?)?"
+            + "(?<![\\p{L}\\p{N}.,])(\\d+)(?:[.,](\\d+))?\\s*(tram\\s*trieu|trieu|tr|ty|million|billion|cu)(?![\\p{L}])(\\d{1,3})?(\\s*tro\\s*(?:len|xuong))?");
     private static final Pattern SENTENCE_BOUNDARY = Pattern.compile("(?<=[.!?])\\s+|\\s+-\\s+");
 
     private final ProductRepository productRepository;
@@ -152,7 +156,7 @@ public class ChatbotService {
         String chatId = normalizeChatId(request.chatId());
         String normalizedMessage = userMessage.trim().toLowerCase(Locale.ROOT);
         String foldedMessage = SearchTextFolder.fold(normalizedMessage);
-        Set<String> messageWords = wordsOf(foldedMessage);
+        Set<String> messageWords = lowerWords(normalizedMessage);
         FaqEntry faqMatch = faqFor().stream()
             .filter(entry -> entry.matches(foldedMessage, messageWords))
             // An exact question wins; then priority; then the entry sharing more keywords with the message.
@@ -163,7 +167,7 @@ public class ChatbotService {
             .orElse(null);
         List<ChatbotRecommendationDto> recommendations = findProductRecommendations(normalizedMessage);
         // A follow-up that points at the bikes just suggested ("xe đầu tiên giá bao nhiêu?") is about those bikes, even when a loose word of it also scores some other bike
-        List<ChatbotRecommendationDto> remembered = recentRecommendationsByChatId.getOrDefault(chatId, List.of());
+        List<ChatbotRecommendationDto> remembered = chatId == null ? List.of() : recentRecommendationsByChatId.getOrDefault(chatId, List.of());
         if (isFollowUpPriceQuestion(normalizedMessage) && !remembered.isEmpty()
             && (recommendations.isEmpty() || findMentionedProduct(normalizedMessage) == null)) {
             recommendations = remembered;
@@ -185,7 +189,7 @@ public class ChatbotService {
             foldedMessage
         );
 
-        if (!recommendations.isEmpty()) {
+        if (!recommendations.isEmpty() && chatId != null) {
             if (recentRecommendationsByChatId.size() >= MAX_REMEMBERED_CHATS) {
                 recentRecommendationsByChatId.clear();
             }
@@ -239,7 +243,7 @@ public class ChatbotService {
         }
 
         if (!showroomContext.isBlank() && recommendations.isEmpty()
-            && (faqMatch == null || "Showroom".equals(faqMatch.category()) || !faqMatch.isAskedExactly(foldedMessage))) {
+            && (faqMatch == null || "Showroom".equals(faqMatch.category()))) {
             // A question about where the shops are gets the real list, not the FAQ's generic "ask by district" text
             return new ChatbotResponse(
                 "Đây là thông tin showroom hiện có:\n" + showroomContext,
@@ -322,9 +326,11 @@ public class ChatbotService {
     }
 
     private List<ChatbotRecommendationDto> findProductRecommendations(String message) {
+        Budget budget = parseBudget(message);
         if (isCatalogQuestion(message)) {
             return productRepository.findAll().stream()
                 .filter(product -> Boolean.TRUE.equals(product.getActive()))
+                .filter(product -> budget == null || budget.allows(product.getPrice()))
                 .sorted(Comparator
                     .comparing((Product product) -> product.getFeatured() != null && product.getFeatured()).reversed()
                     .thenComparing(Product::getPrice, Comparator.nullsLast(Comparator.naturalOrder())))
@@ -339,7 +345,6 @@ public class ChatbotService {
                 .toList();
         }
 
-        Budget budget = parseBudget(message);
         return productRepository.findAll().stream()
             .filter(product -> Boolean.TRUE.equals(product.getActive()))
             .map(product -> scoreProduct(product, message, budget))
@@ -438,13 +443,21 @@ public class ChatbotService {
         if (!matcher.find()) {
             return null;
         }
-        BigDecimal number;
-        try {
-            number = new BigDecimal(matcher.group(2).replace(',', '.'));
-        } catch (NumberFormatException exception) {
-            return null;
+        String whole = matcher.group(2);
+        String after = matcher.group(3);
+        String numberText;
+        if (after == null) {
+            numberText = whole;
+        } else if (after.length() == 3) {
+            numberText = whole + after; // "1.500" is one thousand five hundred
+        } else {
+            numberText = whole + "." + after;
         }
-        String unit = matcher.group(3);
+        BigDecimal number = new BigDecimal(numberText);
+        String unit = matcher.group(4);
+        if (matcher.group(5) != null) {
+            number = number.add(new BigDecimal("0." + matcher.group(5))); // "2tr5" is 2.5 million
+        }
         BigDecimal amount;
         if (unit.startsWith("tram")) {
             amount = number.multiply(BigDecimal.valueOf(100_000_000L));
@@ -454,7 +467,11 @@ public class ChatbotService {
             amount = number.multiply(BigDecimal.valueOf(1_000_000L));
         }
         String direction = matcher.group(1);
-        boolean lowerLimit = direction != null && Set.of("tren", "over", "above", "toi thieu", "it nhat").contains(direction);
+        String tail = matcher.group(6);
+        boolean lowerLimit = direction != null && Set.of("tren", "over", "above", "toi thieu", "it nhat", "hon", "tu").contains(direction);
+        if (tail != null) {
+            lowerLimit = tail.contains("len");
+        }
         return lowerLimit ? new Budget(amount, null) : new Budget(null, amount);
     }
 
@@ -513,14 +530,14 @@ public class ChatbotService {
 
         if (containsAny(message, "scooter", "xe tay ga", "xe ga", "e_scooter")
             && specification != null && specification.getVehicleType() != null
-            && specification.getVehicleType().name().contains("SCOOTER")) {
+            && specification.getVehicleType() == VehicleType.E_SCOOTER) {
             score += 2;
             reasons.add("thuộc nhóm xe tay ga điện");
         }
 
         if (containsAny(message, "bike", "xe dap", "xe đạp", "xe đạp điện", "ebike")
             && specification != null && specification.getVehicleType() != null
-            && specification.getVehicleType().name().contains("BIKE")) {
+            && specification.getVehicleType() == VehicleType.E_BIKE) {
             score += 2;
             reasons.add("thuộc nhóm xe đạp điện");
         }
@@ -547,8 +564,20 @@ public class ChatbotService {
 
     /** "Giá bao nhiêu?" with nothing else in it: about the bike just suggested, if there is one. */
     private boolean isBarePriceQuestion(String message) {
-        Set<String> words = wordsOf(SearchTextFolder.fold(message));
-        return !words.isEmpty() && BARE_PRICE_WORDS.containsAll(words) && words.stream().anyMatch(PRICE_WORDS::contains);
+        Set<String> words = lowerWords(message);
+        if (words.isEmpty()) {
+            return false;
+        }
+        boolean priceWord = false;
+        for (String word : words) {
+            String folded = SearchTextFolder.fold(word);
+            boolean allowed = word.equals("vậy") || (!word.equals("vay") && BARE_PRICE_WORDS.contains(folded)) || PRICE_WORDS.contains(folded);
+            if (!allowed) {
+                return false;
+            }
+            priceWord |= PRICE_WORDS.contains(folded);
+        }
+        return priceWord;
     }
 
     private boolean isPriceQuestionAboutPointedBike(String message) {
@@ -601,7 +630,7 @@ public class ChatbotService {
 
     private String normalizeChatId(String chatId) {
         if (chatId == null || chatId.isBlank()) {
-            return "default";
+            return null; // no conversation to remember: a shared bucket would leak one shopper's bikes to the next
         }
         String trimmed = chatId.trim();
         return trimmed.length() > MAX_CHAT_ID_LENGTH ? trimmed.substring(0, MAX_CHAT_ID_LENGTH) : trimmed;
@@ -630,10 +659,17 @@ public class ChatbotService {
             .orElse("");
     }
 
-    /** Whole words only, accents ignored: "quan" is the district, not a piece of "quang duong". */
+    /** Whole words only: "quận" (or "quan 1" / "quan nao" without accents) is the district, never a piece of "quang duong" or "liên quan". */
     private boolean isShowroomQuestion(String message) {
-        String words = " " + String.join(" ", wordsOf(SearchTextFolder.fold(message))) + " ";
-        for (String keyword : List.of("showroom", "cua hang", "dia chi", "nhan xe", "o dau", "quan", "store", "address", "pick up", "pickup", "where can i")) {
+        if (lowerWords(message).contains("quận")) {
+            return true;
+        }
+        String folded = SearchTextFolder.fold(message);
+        if (java.util.regex.Pattern.compile("(?<![\\p{L}\\p{N}])quan\\s+(\\d+|nao)(?![\\p{L}\\p{N}])").matcher(folded).find()) {
+            return true;
+        }
+        String words = " " + String.join(" ", wordsOf(folded)) + " ";
+        for (String keyword : List.of("showroom", "cua hang", "dia chi", "nhan xe", "o dau", "store", "address", "pick up", "pickup", "where can i")) {
             if (words.contains(" " + keyword + " ")) {
                 return true;
             }
@@ -780,6 +816,17 @@ public class ChatbotService {
         );
     }
 
+    /** The storefront's names for the vehicle types (catalog.js). */
+    private static String vehicleLabel(VehicleType type) {
+        return switch (type) {
+            case E_SCOOTER -> "xe máy điện";
+            case E_BIKE -> "xe đạp điện";
+            case E_MOTORBIKE -> "mô tô điện";
+            case BATTERY -> "pin";
+            default -> type.name();
+        };
+    }
+
     private String describeProduct(Product product) {
         ProductSpecification specification = product.getSpecification();
         List<String> details = new ArrayList<>();
@@ -787,7 +834,7 @@ public class ChatbotService {
             details.add("danh mục " + product.getCategory().getName());
         }
         if (specification != null && specification.getVehicleType() != null) {
-            details.add("loại " + specification.getVehicleType().name());
+            details.add("loại " + vehicleLabel(specification.getVehicleType()));
         }
         if (specification != null && specification.getMaxRangeKm() != null) {
             details.add("quãng đường tối đa khoảng " + specification.getMaxRangeKm().stripTrailingZeros().toPlainString() + " km");
@@ -812,7 +859,7 @@ public class ChatbotService {
             .replace("{REGISTRATION_SERVICE_FEE}", formatCurrency(pricingService.registrationServicePerBike()))
             .replace("{HOME_DELIVERY_SAME_CITY_FEE}", formatCurrency(pricingService.homeDeliveryPerBike(true)))
             .replace("{HOME_DELIVERY_OTHER_PROVINCE_FEE}", formatCurrency(pricingService.homeDeliveryPerBike(false)));
-        return new FaqEntry(entry.category(), entry.question(), answer, entry.keywords(), entry.priority());
+        return entry.withAnswer(answer);
     }
 
     private String formatCurrency(BigDecimal amount) {
@@ -869,7 +916,7 @@ public class ChatbotService {
             <<<
             %s
             >>>
-            """.formatted(context.toString().trim(), analysis.userMessage().replace("<<<", "").replace(">>>", ""));
+            """.formatted(context.toString().trim(), analysis.userMessage().replaceAll("[<>]{3,}", ""));
     }
 
     private void appendContextSection(StringBuilder context, String title, String content) {
@@ -1004,9 +1051,9 @@ public class ChatbotService {
         if (text.length() < 40) {
             return false;
         }
-        // A sentence that stops on a dangling "về", "mục", "phần", "chính sách", "bảo hành" was cut off; accents are ignored
-        String normalized = SearchTextFolder.fold(text);
-        return !normalized.matches("(?s).*\\b(ve|muc|phan|chinh sach|bao hanh)\\b\\s*$");
+        // A sentence that stops on a dangling "về", "mục", "phần", "chính sách" was cut off (typed with or without accents)
+        String normalized = Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFC);
+        return !normalized.matches("(?s).*(?<![\\p{L}\\p{N}])(về|ve|mục|muc|phần|phan|chính sách|chinh sach)\\s*$");
     }
 
     private record ChatbotAnalysis(
@@ -1032,6 +1079,11 @@ public class ChatbotService {
             }
         }
         return words;
+    }
+
+    /** The distinct words of a text in lower case with its accents kept. */
+    private static Set<String> lowerWords(String text) {
+        return wordsOf(Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFC));
     }
 
     private boolean containsAny(String text, String... keywords) {
@@ -1115,14 +1167,24 @@ public class ChatbotService {
         String question,
         String answer,
         String keywords,
-        String priority
+        String priority,
+        Set<String> keywordWords,
+        String foldedQuestion
     ) {
-        /** The question itself, or one of its keywords as a whole word (accents ignored) that says something about a topic. */
+        FaqEntry(String category, String question, String answer, String keywords, String priority) {
+            this(category, question, answer, keywords, priority, lowerWords(keywords), SearchTextFolder.fold(question));
+        }
+
+        FaqEntry withAnswer(String newAnswer) {
+            return new FaqEntry(category, question, newAnswer, keywords, priority, keywordWords, foldedQuestion);
+        }
+
+        /** The question itself (accents ignored), or one of its keywords written exactly as a whole word that says something about a topic. */
         boolean matches(String foldedMessage, Set<String> messageWords) {
             if (isAskedExactly(foldedMessage)) {
                 return true;
             }
-            for (String keyword : keywordWords()) {
+            for (String keyword : keywordWords) {
                 if (!GENERIC_FAQ_WORDS.contains(keyword) && messageWords.contains(keyword)) {
                     return true;
                 }
@@ -1131,15 +1193,11 @@ public class ChatbotService {
         }
 
         boolean isAskedExactly(String foldedMessage) {
-            return foldedMessage.contains(SearchTextFolder.fold(question));
+            return foldedMessage.contains(foldedQuestion);
         }
 
         int keywordHits(Set<String> messageWords) {
-            return (int) keywordWords().stream().filter(messageWords::contains).count();
-        }
-
-        private Set<String> keywordWords() {
-            return wordsOf(SearchTextFolder.fold(keywords));
+            return (int) keywordWords.stream().filter(messageWords::contains).count();
         }
 
         int priorityScore() {
