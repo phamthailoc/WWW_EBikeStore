@@ -113,6 +113,8 @@ public class AccountErasure {
         // (an application still open blocks the erasure above, so none is waiting for a decision)
         installments.clearPersonalDataOf(id, now);
         reviews.removeReviewsOf(id);
+        // the sign-in history keeps the IP address and browser string of each login, which identify the person
+        user.getAuthenticationLogs().clear();
 
         user.setUsername("deleted_" + id);
         user.setEmail("deleted_" + id + "@deleted.invalid");

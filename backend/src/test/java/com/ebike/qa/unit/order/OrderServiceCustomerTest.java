@@ -223,13 +223,13 @@ class OrderServiceCustomerTest extends OrderServiceTestBase {
         order(10, OrderStatus.PENDING, alice);
         assertThat(service.getOrderById(10L, aliceAuth).id()).isEqualTo(10L);
         assertThat(service.getOrderById(10L, staffAuth).id()).isEqualTo(10L);
-        assertStatus(HttpStatus.FORBIDDEN, () -> service.getOrderById(10L, bobAuth));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.getOrderById(10L, bobAuth));
     }
 
     @Test
     void aGuestOrderCanNotBeReadByAnyCustomerAccountButStaffCan() {
         order(11, OrderStatus.PENDING, null);
-        assertStatus(HttpStatus.FORBIDDEN, () -> service.getOrderById(11L, aliceAuth));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.getOrderById(11L, aliceAuth));
         assertThat(service.getOrderById(11L, staffAuth).id()).isEqualTo(11L);
     }
 

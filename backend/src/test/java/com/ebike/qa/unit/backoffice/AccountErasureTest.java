@@ -163,8 +163,7 @@ class AccountErasureTest {
      * Expected: user.getAuthenticationLogs() is empty after the erasure. Actual: untouched.
      */
     @Test
-    @Tag("bug")
-    void bug_erasure_keepsLoginHistoryWithIpAddressAndUserAgent() {
+    void regression_erasure_removesLoginHistoryWithIpAddressAndUserAgent() {
         AuthenticationLog log = new AuthenticationLog();
         log.setUser(user);
         log.setIpAddress("203.0.113.9");
