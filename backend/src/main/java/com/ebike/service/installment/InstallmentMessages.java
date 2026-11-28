@@ -7,9 +7,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /**
- * V24: the words of the instalment decision that the server writes itself (notifications and emails), in Vietnamese or English.
- * A notification or email uses the language saved in the profile (user_preferences.language); anything other than "en" is Vietnamese,
- * the shop's base language. The words of an API error are chosen by com.ebike.common.i18n.RequestLanguage.
+ * V24: the words of the instalment decision that the server writes itself (notifications and emails), in Vietnamese.
+ * The shop speaks Vietnamese only (the language columns were dropped by update_remove_english.sql).
+ * The words of an API error are chosen by com.ebike.common.i18n.RequestLanguage.
  */
 public final class InstallmentMessages {
 
@@ -24,7 +24,7 @@ public final class InstallmentMessages {
     private InstallmentMessages() {
     }
 
-    /** "12.345.678 ₫" in Vietnamese, "12,345,678 VND" in English. */
+    /** "12.345.678 ₫". */
     public static String money(BigDecimal amount) {
         NumberFormat format = NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN"));
         String digits = format.format(amount == null ? BigDecimal.ZERO : amount);

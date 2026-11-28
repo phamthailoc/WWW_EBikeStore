@@ -5,8 +5,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * V28: the fixed words of the Excel files (sheet names, column titles, status names), in Vietnamese or English. Anything other than "en" is Vietnamese,
- * the shop's base language. A key without a text falls back to the key itself, so a missing translation shows up as a plain word instead of an error.
+ * V28: the fixed words of the Excel files (sheet names, column titles, status names), in Vietnamese.
+ * A key without a text falls back to the key itself, so a missing translation shows up as a plain word instead of an error.
  */
 public final class ReportText {
 

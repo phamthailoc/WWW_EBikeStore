@@ -9,7 +9,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.Locale;
 
-/** V27: how amounts, dates and "amount in words" are written on a document, in Vietnamese or English. Pure, so it can be tested alone. */
+/** V27: how amounts, dates and "amount in words" are written on a document (Vietnamese only). Pure, so it can be tested alone. */
 public final class DocumentFormat {
 
     private static final String[] VI_DIGITS = {"không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"};

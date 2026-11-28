@@ -26,7 +26,7 @@ public class WorkspaceController {
         this.messages = messages;
     }
 
-    /** The text for a key in the page language; staff pages have no English yet and keep the Vietnamese default. */
+    /** The text for a key in the page language (Vietnamese; the shop has no English version). */
     private String m(String key, String defaultText) {
         return messages.getMessage(key, null, defaultText, org.springframework.context.i18n.LocaleContextHolder.getLocale());
     }
