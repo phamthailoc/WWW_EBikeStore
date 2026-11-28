@@ -781,7 +781,42 @@ class ChatbotServiceTest {
         assertThat(found).extracting(ChatbotRecommendationDto::name).containsExactly("Pedal");
         // the catalogue listing names each type with the storefront's label
         List<ChatbotRecommendationDto> all = ask("cửa hàng đang có những sản phẩm nào").recommendations();
-        assertThat(all).filteredOn(r -> r.name().equals("Moto")).singleElement().satisfies(r -> assertThat(r.reason()).contains("mô tô điện").doesNotContain("E_MOTORBIKE"));
+        assertThat(all).filteredOn(r -> r.name().equals("Moto")).singleElement().satisfies(r -> assertThat(r.reason()).contains("xe máy điện").doesNotContain("E_MOTORBIKE"));
         assertThat(all).filteredOn(r -> r.name().equals("Pedal")).singleElement().satisfies(r -> assertThat(r.reason()).contains("xe đạp điện"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "Có những dòng xe nào?", "Shop có dòng xe nào?", "Có những mẫu xe nào?", "Bên mình có những loại xe gì?", "Kinetic bán gì?",
+        "Shop bán những gì?", "Có bán phụ kiện không?", "Co nhung dong xe nao", "Kinetic ban gi"})
+    void naturalProductQuestionsListTheBikes(String message) {
+        bike(1, "Alpha", "15000000", VehicleType.E_BIKE, "80", "60");
+        assertThat(ask(message).recommendations()).as(message).extracting(ChatbotRecommendationDto::name).containsExactly("Alpha");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Mua xe trả góp lãi suất bao nhiêu?", "Có trả góp không?", "Trả góp được không?", "tra gop duoc khong"})
+    void installmentQuestionsAreNotAnsweredWithTheReturnPolicy(String message) {
+        ChatbotResponse response = ask(message);
+        assertThat(response.answer()).as(message).doesNotContain("đổi trả");
+        assertThat(response.answer()).as(message).contains("gợi ý xe theo ngân sách");
+    }
+
+    @Test
+    void returnPolicyIsStillReachableByItsOwnWords() {
+        assertThat(ask("chính sách hoàn tiền thế nào").answer()).contains("Chính sách đổi trả");
+    }
+
+    @Test
+    void longRideQuestionReachesTheRangeFaqAndQuanTamStaysOut() {
+        assertThat(ask("Đi đường dài được không?").answer()).contains("Quãng đường tối đa");
+        assertThat(ask("tôi quan tâm giá").matchedIntent()).isNotEqualTo("faq");
+    }
+
+    @Test
+    void notMoreThanIsAMaximum() {
+        bike(1, "Tiny", "2000000", VehicleType.E_BIKE, "30", "25");
+        bike(2, "Dear", "300000000", VehicleType.E_BIKE, "30", "25");
+        assertThat(ask("xe không hơn 30 triệu").recommendations()).extracting(ChatbotRecommendationDto::name).containsExactly("Tiny");
     }
 }

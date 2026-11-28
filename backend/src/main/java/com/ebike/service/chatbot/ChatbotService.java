@@ -47,7 +47,7 @@ public class ChatbotService {
     private static final Set<String> GENERIC_FAQ_WORDS = Set.of(
         "thoi", "thời", "gian", "bao", "bảo", "lau", "lâu", "gi", "gì", "mau", "mẫu", "gia", "giá", "nhieu", "nhiêu", "xe", "ban", "bán",
         "di", "đi", "so", "số", "ho", "hộ", "nhu", "như", "cau", "cầu", "nen", "nên", "chon", "chọn", "tam", "tầm", "loi", "lỗi",
-        "thong", "thông", "tin", "dang", "đang", "co", "có", "km", "tien", "tiền", "cua", "của", "cửa", "đường", "nha", "nhà", "mua", "hang", "hàng");
+        "thong", "thông", "tin", "dang", "đang", "co", "có", "km", "tien", "tiền", "cua", "của", "cửa", "đường", "nha", "nhà", "mua", "hang", "hàng", "trả", "tra", "quan", "sách", "sach");
     /** The only words a bare "how much?" may contain (accent-folded; a bare "vay" is a loan, only "vậy" counts). */
     private static final Set<String> BARE_PRICE_WORDS = Set.of(
         "gia", "bao", "nhieu", "tien", "bn", "may", "nhe", "a", "ah", "ha", "the", "xe", "oi", "ban", "cho", "minh", "hoi", "la",
@@ -55,7 +55,7 @@ public class ChatbotService {
     private static final Set<String> PRICE_WORDS = Set.of("gia", "nhieu", "tien", "price", "much", "cost");
     /** Folded text: [direction] number unit [digits] [tro len]; "2tr5" is 2.5M, "150 cu" is 150M, "1.500 trieu" is 1,500M. */
     private static final Pattern BUDGET = Pattern.compile(
-        "(?:(duoi|toi da|khong qua|under|below|max|tren|over|above|toi thieu|it nhat|hon|tu)\\s*(?:(?:khoang|tam|hon|gan)\\s*)?)?"
+        "(?:(duoi|toi da|khong qua|khong hon|under|below|max|tren|over|above|toi thieu|it nhat|hon|tu)\\s*(?:(?:khoang|tam|hon|gan)\\s*)?)?"
             + "(?<![\\p{L}\\p{N}.,])(\\d+)(?:[.,](\\d+))?\\s*(tram\\s*trieu|trieu|tr|ty|million|billion|cu)(?![\\p{L}])(\\d{1,3})?(\\s*tro\\s*(?:len|xuong))?");
     private static final Pattern SENTENCE_BOUNDARY = Pattern.compile("(?<=[.!?])\\s+|\\s+-\\s+");
 
@@ -554,7 +554,7 @@ public class ChatbotService {
     }
 
     private boolean isCatalogQuestion(String message) {
-        return containsAny(message, "sản phẩm", "san pham", "mẫu nào", "mau nao", "có xe", "co xe", "đang có", "dang co", "bán xe", "ban xe", "what bikes", "which bikes", "which models", "what models", "do you sell", "what do you sell", "available bikes")
+        return containsAny(message, "sản phẩm", "san pham", "mẫu nào", "mau nao", "có xe", "co xe", "đang có", "dang co", "bán xe", "ban xe", "dòng xe", "dong xe", "mẫu xe nào", "mau xe nao", "những mẫu xe", "nhung mau xe", "loại xe", "loai xe", "bán gì", "ban gi", "bán những gì", "ban nhung gi", "bán phụ kiện", "ban phu kien", "what bikes", "which bikes", "which models", "what models", "do you sell", "what do you sell", "available bikes")
             || containsAny(message, "xe đạp điện nào", "xe dap dien nao", "xe điện nào", "xe dien nao");
     }
 
@@ -819,9 +819,9 @@ public class ChatbotService {
     /** The storefront's names for the vehicle types (catalog.js). */
     private static String vehicleLabel(VehicleType type) {
         return switch (type) {
-            case E_SCOOTER -> "xe máy điện";
+            case E_SCOOTER -> "xe tay ga điện";
             case E_BIKE -> "xe đạp điện";
-            case E_MOTORBIKE -> "mô tô điện";
+            case E_MOTORBIKE -> "xe máy điện";
             case BATTERY -> "pin";
             default -> type.name();
         };
