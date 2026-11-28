@@ -71,6 +71,7 @@ Mặc định ứng dụng kết nối MariaDB ở `localhost:3306`. Thông tin 
 - `update_user_preferences_defaults.sql`: giao diện mặc định theo thiết bị (`system`)
 - `update_verified_electric_catalog.sql`: chuyển danh mục cũ (có xe xăng 50cc, ảnh `/images/products/`) sang danh mục xe điện, ảnh ở `/images/catalog/`. Chạy **một lần**, trước `update_vehicle_types.sql` và `update_product_stock_totals.sql`
 - `update_vehicle_types.sql`: xe trên 25 km/h hoặc 250 W là xe máy điện
+- `update_products_motorbike_category.sql`: chuyển tám mẫu DIBAO (Amy, Ella, Queen, Ryan, S One, Keva, Mxs, Rosa) từ loại "Xe đạp điện" sang "Xe điện" vì thông số là xe máy điện, và bỏ chữ "có bàn đạp" khỏi mô tả (M-05)
 - `update_product_stock_totals.sql`: tồn kho sản phẩm bằng tổng tồn kho các màu
 - `update_support_requests.sql`: bảng `support_requests` của trang Hỗ trợ
 - `update_products_search_text.sql`: cột `products.search_text` (tên + mô tả không dấu, chữ thường) để tìm kiếm không phân biệt dấu; ứng dụng tự điền cho sản phẩm mới và, lúc khởi động, cho các dòng còn trống hoặc lỗi thời; đồng thời đặt thương hiệu mặc định của thông số là `KINETIC`

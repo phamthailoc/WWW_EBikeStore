@@ -18,15 +18,15 @@
     {
       "source_group": "xe-máy-điện-có-bàn-đạp-dibao-amy",
       "category": {
-        "name": "Xe đạp điện",
-        "slug": "xe-dap-dien",
-        "description": "Xe đạp điện có bàn đạp.",
-        "vehicle_type": "E_BIKE"
+        "name": "Xe điện",
+        "slug": "xe-dien",
+        "description": "Xe sử dụng động cơ điện.",
+        "vehicle_type": "E_SCOOTER"
       },
       "product": {
         "name": "DIBAO Amy",
         "slug": "kinetic-amy",
-        "description": "DIBAO Amy là mẫu xe đạp điện có bàn đạp của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
+        "description": "DIBAO Amy là mẫu xe sử dụng động cơ điện của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
         "price": 17700000,
         "discount_price": null,
         "stock_quantity": 48,
@@ -170,15 +170,15 @@
     {
       "source_group": "xe-máy-điện-có-bàn-đạp-dibao-ella",
       "category": {
-        "name": "Xe đạp điện",
-        "slug": "xe-dap-dien",
-        "description": "Xe đạp điện có bàn đạp.",
-        "vehicle_type": "E_BIKE"
+        "name": "Xe điện",
+        "slug": "xe-dien",
+        "description": "Xe sử dụng động cơ điện.",
+        "vehicle_type": "E_SCOOTER"
       },
       "product": {
         "name": "DIBAO Ella",
         "slug": "kinetic-ella",
-        "description": "DIBAO Ella là mẫu xe đạp điện có bàn đạp của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
+        "description": "DIBAO Ella là mẫu xe sử dụng động cơ điện của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
         "price": 19500000,
         "discount_price": null,
         "stock_quantity": 48,
@@ -322,15 +322,15 @@
     {
       "source_group": "xe-máy-điện-có-bàn-đạp-dibao-queen",
       "category": {
-        "name": "Xe đạp điện",
-        "slug": "xe-dap-dien",
-        "description": "Xe đạp điện có bàn đạp.",
-        "vehicle_type": "E_BIKE"
+        "name": "Xe điện",
+        "slug": "xe-dien",
+        "description": "Xe sử dụng động cơ điện.",
+        "vehicle_type": "E_SCOOTER"
       },
       "product": {
         "name": "DIBAO Queen",
         "slug": "kinetic-queen",
-        "description": "DIBAO Queen là mẫu xe đạp điện có bàn đạp của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
+        "description": "DIBAO Queen là mẫu xe sử dụng động cơ điện của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
         "price": 16800000,
         "discount_price": null,
         "stock_quantity": 48,
@@ -494,15 +494,15 @@
     {
       "source_group": "xe-máy-điện-có-bàn-đạp-dibao-ryan",
       "category": {
-        "name": "Xe đạp điện",
-        "slug": "xe-dap-dien",
-        "description": "Xe đạp điện có bàn đạp.",
-        "vehicle_type": "E_BIKE"
+        "name": "Xe điện",
+        "slug": "xe-dien",
+        "description": "Xe sử dụng động cơ điện.",
+        "vehicle_type": "E_SCOOTER"
       },
       "product": {
         "name": "DIBAO Ryan",
         "slug": "kinetic-ryan",
-        "description": "DIBAO Ryan là mẫu xe đạp điện có bàn đạp của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
+        "description": "DIBAO Ryan là mẫu xe sử dụng động cơ điện của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
         "price": 17700000,
         "discount_price": null,
         "stock_quantity": 48,
@@ -655,15 +655,15 @@
     {
       "source_group": "xe-máy-điện-có-bàn-đạp-dibao-s-one",
       "category": {
-        "name": "Xe đạp điện",
-        "slug": "xe-dap-dien",
-        "description": "Xe đạp điện có bàn đạp.",
-        "vehicle_type": "E_BIKE"
+        "name": "Xe điện",
+        "slug": "xe-dien",
+        "description": "Xe sử dụng động cơ điện.",
+        "vehicle_type": "E_SCOOTER"
       },
       "product": {
         "name": "DIBAO S One",
         "slug": "kinetic-s-one",
-        "description": "DIBAO S One là mẫu xe đạp điện có bàn đạp của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
+        "description": "DIBAO S One là mẫu xe sử dụng động cơ điện của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
         "price": 15900000,
         "discount_price": null,
         "stock_quantity": 48,
@@ -1788,15 +1788,15 @@
     {
       "source_group": "xe-máy-điện-dibao-keva",
       "category": {
-        "name": "Xe đạp điện",
-        "slug": "xe-dap-dien",
-        "description": "Xe đạp điện có bàn đạp.",
-        "vehicle_type": "E_BIKE"
+        "name": "Xe điện",
+        "slug": "xe-dien",
+        "description": "Xe sử dụng động cơ điện.",
+        "vehicle_type": "E_SCOOTER"
       },
       "product": {
         "name": "DIBAO Keva",
         "slug": "kinetic-keva",
-        "description": "DIBAO Keva là mẫu xe đạp điện có bàn đạp của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
+        "description": "DIBAO Keva là mẫu xe sử dụng động cơ điện của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
         "price": 25500000,
         "discount_price": null,
         "stock_quantity": 48,
@@ -2173,15 +2173,15 @@
     {
       "source_group": "xe-máy-điện-dibao-mxs",
       "category": {
-        "name": "Xe đạp điện",
-        "slug": "xe-dap-dien",
-        "description": "Xe đạp điện có bàn đạp.",
-        "vehicle_type": "E_BIKE"
+        "name": "Xe điện",
+        "slug": "xe-dien",
+        "description": "Xe sử dụng động cơ điện.",
+        "vehicle_type": "E_SCOOTER"
       },
       "product": {
         "name": "DIBAO Mxs",
         "slug": "kinetic-mxs",
-        "description": "DIBAO Mxs là mẫu xe đạp điện có bàn đạp của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
+        "description": "DIBAO Mxs là mẫu xe sử dụng động cơ điện của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
         "price": 20000000,
         "discount_price": null,
         "stock_quantity": 48,
@@ -3215,15 +3215,15 @@
     {
       "source_group": "xe-máy-điện-dibao-rosa",
       "category": {
-        "name": "Xe đạp điện",
-        "slug": "xe-dap-dien",
-        "description": "Xe đạp điện có bàn đạp.",
-        "vehicle_type": "E_BIKE"
+        "name": "Xe điện",
+        "slug": "xe-dien",
+        "description": "Xe sử dụng động cơ điện.",
+        "vehicle_type": "E_SCOOTER"
       },
       "product": {
         "name": "DIBAO Rosa",
         "slug": "kinetic-rosa",
-        "description": "DIBAO Rosa là mẫu xe đạp điện có bàn đạp của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
+        "description": "DIBAO Rosa là mẫu xe sử dụng động cơ điện của DIBAO, phù hợp cho di chuyển hằng ngày. Chọn màu để xem đúng ảnh và tình trạng của phiên bản.",
         "price": 25500000,
         "discount_price": null,
         "stock_quantity": 48,
