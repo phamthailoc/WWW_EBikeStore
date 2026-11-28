@@ -162,9 +162,9 @@ class UserProfileServiceTest {
     }
 
     @Test
-    void managerWithUserManageGets404WritingToAnAdminTarget() {
+    void managerWritingToAnyoneElsesIdGets403EvenForAnAdminTarget() {
         Authentication mgr = Fx.auth("mgr", PermissionConstants.UserManagement.USER_VIEW, PermissionConstants.UserManagement.USER_MANAGE);
-        assertThatThrownBy(() -> service.createAddress(1L, addr("123 Nguyen Trai, P1", "Hà Nội", false), mgr)).satisfies(t -> assertStatus(t, HttpStatus.NOT_FOUND));
+        assertThatThrownBy(() -> service.createAddress(1L, addr("123 Nguyen Trai, P1", "Hà Nội", false), mgr)).satisfies(t -> assertStatus(t, HttpStatus.FORBIDDEN));
     }
 
     @Test

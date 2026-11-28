@@ -228,15 +228,15 @@ public class UserProfileServiceImpl implements UserProfileService {
         if (!canRead && !administrator) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn chỉ xem được thông tin của chính mình.");
         }
+        if (write && !administrator) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn chỉ sửa được địa chỉ và cài đặt của chính mình.");
+        }
         if (userId != null && !administrator) {
             userRepository.findById(userId).ifPresent(target -> {
                 if (AdminAccounts.hasAdminRole(target)) {
                     throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng.");
                 }
             });
-        }
-        if (write && !administrator) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn chỉ sửa được địa chỉ và cài đặt của chính mình.");
         }
     }
 

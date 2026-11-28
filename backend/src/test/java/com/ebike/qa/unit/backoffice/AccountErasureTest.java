@@ -174,6 +174,12 @@ class AccountErasureTest {
         assertThat(user.getAuthenticationLogs()).isEmpty();
     }
 
+
+    @Test
+    void loginHistoryIsDeletedWithAnExplicitDatabaseDelete() {
+        erasure.erase(user);
+        verify(authLogs).deleteByUserId(42L);
+    }
     @Test
     void listsAreQueriedByTheUsersId() {
         when(addresses.findByUserId(42L)).thenReturn(List.of());
