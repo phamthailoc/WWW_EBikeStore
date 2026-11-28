@@ -43,13 +43,21 @@ public final class Flow {
         return first;
     }
 
-    /** Confirms, processes, numbers, ships and delivers a home-delivery order; returns the frame number. */
+    /** The manager marks the payment of the order as collected (a pay-later order is paid at the door; a bike is handed over only once it is paid). */
+    public static void confirmPayment(Api manager, JsonNode order) {
+        JsonNode payments = manager.get("/api/v1/manager/payments?search=" + order.get("orderNumber").asText()).json();
+        Api.Reply r = manager.send("PATCH", "/api/v1/manager/payments/" + payments.get(0).get("id").asLong() + "/confirm", Map.of());
+        if (r.status() >= 300) throw new IllegalStateException("confirm payment: " + r.status() + " " + r.body());
+    }
+
+    /** Confirms, processes, numbers, ships, collects the payment and delivers a home-delivery order; returns the frame number. */
     public static String deliver(JsonNode order) {
         Api manager = Api.staff("manager");
         status(manager, order, "CONFIRMED");
         status(manager, order, "PROCESSING");
         String frame = units(manager, order);
         status(manager, order, "SHIPPED");
+        confirmPayment(manager, order);
         status(manager, order, "DELIVERED");
         return frame;
     }
