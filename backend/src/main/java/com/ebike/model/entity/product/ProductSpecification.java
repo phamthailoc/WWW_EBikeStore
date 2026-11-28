@@ -29,7 +29,7 @@ public class ProductSpecification {
     private String modelCode;
 
     @Column(nullable = false, length = 100)
-    private String brand = "Yadea-style";
+    private String brand;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "vehicle_type", nullable = false, length = 50)

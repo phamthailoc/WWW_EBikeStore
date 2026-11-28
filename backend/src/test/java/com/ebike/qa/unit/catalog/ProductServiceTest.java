@@ -28,7 +28,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -95,7 +94,7 @@ class ProductServiceTest {
         stockCatalog();
         list("  Xe ĐIỆN Nhanh  ", null, null, null, null, null, null, null, null, null, null, null);
         String predicate = new SpecRecorder().describe(capturedSpec());
-        assertThat(predicate).contains("like(lower(name),%xe điện nhanh%)").contains("like(lower(description),%xe điện nhanh%)");
+        assertThat(predicate).contains("like(searchText,%xe dien nhanh%,!)");
     }
 
     @Test
@@ -105,8 +104,8 @@ class ProductServiceTest {
         String predicate = new SpecRecorder().describe(capturedSpec());
         assertThat(predicate)
             .contains("equal(category.id,7)")
-            .contains("greaterThanOrEqualTo(price,1000000)")
-            .contains("lessThanOrEqualTo(price,5000000)")
+            .contains("greaterThanOrEqualTo(coalesce(discountPrice,price),1000000)")
+            .contains("lessThanOrEqualTo(coalesce(discountPrice,price),5000000)")
             .contains("like(lower(specification.brand),%vinfast%)")
             .contains("greaterThanOrEqualTo(specification.maxRangeKm,30)")
             .contains("lessThanOrEqualTo(specification.maxRangeKm,90)")
@@ -165,8 +164,7 @@ class ProductServiceTest {
      * ProductService.java:69-74.
      */
     @Test
-    @Tag("bug")
-    void bug_minPriceGreaterThanMaxPriceIsSilentlyAccepted() {
+    void regression_minPriceGreaterThanMaxPriceIsSilentlyAccepted() {
         stockCatalog();
         assertThatThrownBy(() -> list(null, null, "9000000", "1000000", null, null, null, null, null, null, null, null))
             .isInstanceOfSatisfying(ResponseStatusException.class,
@@ -175,8 +173,7 @@ class ProductServiceTest {
 
     /** Same mistake for the battery range filter. ProductService.java:84-89. */
     @Test
-    @Tag("bug")
-    void bug_minRangeGreaterThanMaxRangeIsSilentlyAccepted() {
+    void regression_minRangeGreaterThanMaxRangeIsSilentlyAccepted() {
         stockCatalog();
         assertThatThrownBy(() -> list(null, null, null, null, null, null, null, "120", "40", null, null, null))
             .isInstanceOfSatisfying(ResponseStatusException.class,
@@ -189,8 +186,7 @@ class ProductServiceTest {
      * ProductService.java:172-178.
      */
     @Test
-    @Tag("bug")
-    void bug_priceFilterIgnoresDiscountPrice() {
+    void regression_priceFilterIgnoresDiscountPrice() {
         stockCatalog();
         list(null, null, null, "20000000", null, null, null, null, null, null, null, null);
         SpecRecorder recorder = new SpecRecorder();
@@ -204,15 +200,14 @@ class ProductServiceTest {
      * plain lower(name) LIKE '%xe dien%' with no accent folding, so nothing matches. ProductService.java:180-188.
      */
     @Test
-    @Tag("bug")
-    void bug_searchWithoutDiacriticsFindsNothing() {
+    void regression_searchWithoutDiacriticsFindsNothing() {
         stockCatalog();
         list("xe dien", null, null, null, null, null, null, null, null, null, null, null);
         SpecRecorder recorder = new SpecRecorder();
         recorder.describe(capturedSpec());
         String pattern = (String) recorder.rawCalls.get("like").get(0)[1];
         String searched = pattern.substring(1, pattern.length() - 1);
-        String stored = "Xe điện Kinetic".toLowerCase(Locale.ROOT);
+        String stored = com.ebike.util.SearchTextFolder.fold("Xe điện Kinetic"); // what products.search_text holds
         assertThat(stored.contains(searched)).as("'xe dien' should find 'Xe điện Kinetic'").isTrue();
     }
 
@@ -224,7 +219,7 @@ class ProductServiceTest {
         SpecRecorder recorder = new SpecRecorder();
         recorder.describe(capturedSpec());
         String pattern = (String) recorder.rawCalls.get("like").get(0)[1];
-        assertThat("xe điện kinetic").matches(java.util.regex.Pattern.compile(pattern.replace("%", ".*")));
+        assertThat(com.ebike.util.SearchTextFolder.fold("Xe điện Kinetic")).matches(java.util.regex.Pattern.compile(pattern.replace("%", ".*")));
     }
 
     /**
@@ -232,8 +227,7 @@ class ProductServiceTest {
      * without Locale.ROOT turns "BIKE" into "bıke" on a Turkish server, so nothing matches. ProductService.java:182.
      */
     @Test
-    @Tag("bug")
-    void bug_queryLowerCasingDependsOnDefaultLocale() {
+    void regression_queryLowerCasingDependsOnDefaultLocale() {
         Locale previous = Locale.getDefault();
         try {
             Locale.setDefault(new Locale("tr", "TR"));
@@ -252,8 +246,7 @@ class ProductServiceTest {
      * Actual: the text is put into the LIKE pattern unescaped (no escape character passed). ProductService.java:180-188.
      */
     @Test
-    @Tag("bug")
-    void bug_likeWildcardsInSearchTextAreNotEscaped() {
+    void regression_likeWildcardsInSearchTextAreNotEscaped() {
         stockCatalog();
         list("50%_off", null, null, null, null, null, null, null, null, null, null, null);
         SpecRecorder recorder = new SpecRecorder();
@@ -329,8 +322,7 @@ class ProductServiceTest {
      * Actual: names are compared by raw UTF-16 code, so every accented first letter sorts after "z". ProductService.java:260-265.
      */
     @Test
-    @Tag("bug")
-    void bug_nameSortPutsAccentedVietnameseLettersAfterZ() {
+    void regression_nameSortPutsAccentedVietnameseLettersAfterZ() {
         stockCatalog(Fixtures.product(1, "Bình An", "1"), Fixtures.product(2, "Ánh Dương", "1"), Fixtures.product(3, "Eco", "1"),
             Fixtures.product(4, "Đại Lộ", "1"), Fixtures.product(5, "Zeta", "1"));
         assertThat(names(list(null, null, null, null, null, null, null, null, null, null, "name", "asc")))

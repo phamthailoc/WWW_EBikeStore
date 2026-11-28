@@ -11,7 +11,9 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import com.ebike.util.SearchTextFolder;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
@@ -62,6 +64,10 @@ public class Product {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    /** Name and description without accents (lower case): what the shop search compares with. Kept up to date by the callbacks below. */
+    @Column(name = "search_text", columnDefinition = "TEXT")
+    private String searchText;
+
     @OneToMany(mappedBy = "product")
     private Set<Review> reviews = new LinkedHashSet<>();
 
@@ -77,6 +83,20 @@ public class Product {
     @PrePersist
     void onCreate() {
         createdAt = LocalDateTime.now();
+        refreshSearchText();
+    }
+
+    @PreUpdate
+    void onUpdate() {
+        refreshSearchText();
+    }
+
+    public void refreshSearchText() {
+        searchText = SearchTextFolder.fold(name + " " + (description == null ? "" : description));
+    }
+
+    public String getSearchText() {
+        return searchText;
     }
 
     public Long getId() {

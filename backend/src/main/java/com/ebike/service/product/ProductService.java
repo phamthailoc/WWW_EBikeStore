@@ -16,13 +16,18 @@ import com.ebike.model.entity.product.VehicleType;
 import com.ebike.repository.product.ProductRepository;
 import com.ebike.config.CacheNames;
 import java.math.BigDecimal;
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.TreeSet;
+import com.ebike.util.SearchTextFolder;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Root;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -36,6 +41,11 @@ public class ProductService {
 
     private static final int DEFAULT_RELATED_PRODUCT_LIMIT = 4;
     private static final int MAX_RELATED_PRODUCT_LIMIT = 12;
+
+    /** Escape character of the search LIKE (not a backslash: MariaDB also treats a backslash in a string literal as an escape). */
+    private static final char LIKE_ESCAPE = '!';
+    /** Vietnamese alphabet order for the name sort (A, Á, B ... D, Đ, E). */
+    private static final Collator VIETNAMESE_COLLATOR = Collator.getInstance(new Locale("vi", "VN"));
 
     private final ProductRepository productRepository;
 
@@ -58,6 +68,12 @@ public class ProductService {
         String sortBy,
         String sortDir
     ) {
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giá tối thiểu không được lớn hơn giá tối đa.");
+        }
+        if (minRangeKm != null && maxRangeKm != null && minRangeKm.compareTo(maxRangeKm) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quãng đường tối thiểu không được lớn hơn quãng đường tối đa.");
+        }
         Specification<Product> specification = Specification.where(isActive());
 
         if (query != null && !query.trim().isEmpty()) {
@@ -170,20 +186,23 @@ public class ProductService {
     }
 
     private Specification<Product> hasMinPrice(BigDecimal minPrice) {
-        return (root, query, criteriaBuilder) -> criteriaBuilder.greaterThanOrEqualTo(root.get("price"), minPrice);
+        return (root, query, criteriaBuilder) -> criteriaBuilder.greaterThanOrEqualTo(effectivePriceExpression(root, criteriaBuilder), minPrice);
     }
 
     private Specification<Product> hasMaxPrice(BigDecimal maxPrice) {
-        return (root, query, criteriaBuilder) -> criteriaBuilder.lessThanOrEqualTo(root.get("price"), maxPrice);
+        return (root, query, criteriaBuilder) -> criteriaBuilder.lessThanOrEqualTo(effectivePriceExpression(root, criteriaBuilder), maxPrice);
+    }
+
+    /** What the shopper pays: the discount price when there is one, else the list price (same as the cards and the price sort). */
+    private Expression<BigDecimal> effectivePriceExpression(Root<Product> root, CriteriaBuilder criteriaBuilder) {
+        return criteriaBuilder.coalesce(root.<BigDecimal>get("discountPrice"), root.<BigDecimal>get("price"));
     }
 
     private Specification<Product> nameOrDescriptionContains(String queryText) {
         return (root, query, criteriaBuilder) -> {
-            String pattern = "%" + queryText.toLowerCase() + "%";
-            return criteriaBuilder.or(
-                criteriaBuilder.like(criteriaBuilder.lower(root.get("name")), pattern),
-                criteriaBuilder.like(criteriaBuilder.lower(root.get("description")), pattern)
-            );
+            String folded = SearchTextFolder.fold(queryText).trim();
+            String pattern = "%" + SearchTextFolder.escapeLike(folded, LIKE_ESCAPE) + "%";
+            return criteriaBuilder.like(root.<String>get("searchText"), pattern, LIKE_ESCAPE);
         };
     }
 
@@ -259,7 +278,7 @@ public class ProductService {
                 : Comparator.comparing(this::effectivePrice).reversed();
             case "name" -> {
                 Comparator<Product> byName = Comparator.comparing(
-                    (Product product) -> product.getName().toLowerCase(Locale.ROOT)
+                    (Product product) -> product.getName().toLowerCase(Locale.ROOT), VIETNAMESE_COLLATOR
                 );
                 yield ascending ? byName : byName.reversed();
             }

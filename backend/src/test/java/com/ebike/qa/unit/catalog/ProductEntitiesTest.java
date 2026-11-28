@@ -15,7 +15,6 @@ import com.ebike.model.entity.product.VehicleType;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -77,8 +76,7 @@ class ProductEntitiesTest {
      * scoring and the JSON-LD "brand". ProductSpecification.java:32.
      */
     @Test
-    @Tag("bug")
-    void bug_specificationBrandDefaultsToACompetitorPlaceholder() {
+    void regression_specificationBrandDefaultsToACompetitorPlaceholder() {
         assertThat(new ProductSpecification().getBrand()).isNull();
     }
 
