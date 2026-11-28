@@ -7,7 +7,6 @@ import java.util.Locale;
 /**
  * V23: the words of the test-ride booking that the server writes itself (notifications and emails), in Vietnamese.
  * The shop speaks Vietnamese only.
- * The words of an API error are chosen by com.ebike.common.i18n.RequestLanguage.
  */
 public final class TestRideMessages {
 

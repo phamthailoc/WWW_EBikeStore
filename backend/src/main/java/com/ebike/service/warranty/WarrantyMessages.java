@@ -5,7 +5,6 @@ import java.util.Locale;
 /**
  * V20: the words of the warranty book that the server writes itself (API errors, notifications, emails), in Vietnamese.
  * The shop speaks Vietnamese only.
- * The words of an API error are chosen by com.ebike.common.i18n.RequestLanguage.
  */
 public final class WarrantyMessages {
 

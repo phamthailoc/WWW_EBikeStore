@@ -11,7 +11,7 @@ public final class MaintenanceMilestones {
 
     public static String describe(String milestone) {
         if (milestone == null) {
-            return milestone;
+            return null;
         }
         try {
             Period period = Period.parse(milestone).normalized();

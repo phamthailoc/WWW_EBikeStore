@@ -16,9 +16,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * V28: Excel downloads of the Manager's revenue report and order list. The filters are the ones the pages send to their own lists. The file is in the page
- * language (cookie or account) unless {@code lang=vi|en} says otherwise; the texts of an error stay in the page language. A file carries customers' personal
- * data, so it is never cached.
+ * V28: Excel downloads of the Manager's revenue report and order list. The filters are the ones the pages send to their own lists.
+ * A file carries customers' personal data, so it is never cached.
  */
 @RestController
 @RequestMapping("/api/v1/manager")

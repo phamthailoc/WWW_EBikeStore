@@ -9,7 +9,6 @@ import java.util.Locale;
 /**
  * V24: the words of the instalment decision that the server writes itself (notifications and emails), in Vietnamese.
  * The shop speaks Vietnamese only (the language columns were dropped by update_remove_english.sql).
- * The words of an API error are chosen by com.ebike.common.i18n.RequestLanguage.
  */
 public final class InstallmentMessages {
 
