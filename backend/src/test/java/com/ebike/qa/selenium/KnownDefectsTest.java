@@ -43,8 +43,7 @@ class KnownDefectsTest extends QaBase {
     }
 
     @Test
-    @Tag("bug")
-    void bug_unknownProductShowsRawJsonInsteadOfAPage() {
+    void regression_unknownProductShowsRawJsonInsteadOfAPage() {
         ui.open("/product/no-such-bike-" + System.nanoTime());
         // Expected: a friendly HTML "not found" page. Actual: the browser shows the JSON error body.
         assertEquals("text/html", ui.js("return document.contentType;"), "content type of the answer");
@@ -52,8 +51,7 @@ class KnownDefectsTest extends QaBase {
     }
 
     @Test
-    @Tag("bug")
-    void bug_unknownVehicleTypeShowsRawJsonInsteadOfAPage() {
+    void regression_unknownVehicleTypeShowsRawJsonInsteadOfAPage() {
         ui.open("/products?vehicleType=XYZ");
         // Expected: the catalogue page with an empty result (or the filter ignored). Actual: raw JSON error.
         assertEquals("text/html", ui.js("return document.contentType;"));
@@ -62,8 +60,7 @@ class KnownDefectsTest extends QaBase {
     }
 
     @Test
-    @Tag("bug")
-    void bug_invalidPromoCodeMakesThePriceBreakdownDisappear() {
+    void regression_invalidPromoCodeMakesThePriceBreakdownDisappear() {
         fillCart(Shop.SHOW, 1);
         CheckoutPage c = new CheckoutPage(ui).open().waitQuote();
         ui.selectValue(CheckoutPage.PROVINCE, "Hồ Chí Minh");
@@ -98,8 +95,7 @@ class KnownDefectsTest extends QaBase {
     }
 
     @Test
-    @Tag("bug")
-    void bug_rolesPageDoesNotShowThePermissionsOfARole() {
+    void regression_rolesPageDoesNotShowThePermissionsOfARole() {
         loginStaff("admin");
         WorkspacePage w = new WorkspacePage(ui).open("/admin/roles");
         // Expected: the page "what each role may do" lists the permissions (workspace.js asks for a permissions column). Actual: the column is filtered out.
