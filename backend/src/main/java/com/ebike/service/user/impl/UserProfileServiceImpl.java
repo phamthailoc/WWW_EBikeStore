@@ -1,6 +1,7 @@
 package com.ebike.service.user.impl;
 
 import com.ebike.model.entity.auth.User;
+import com.ebike.security.AdminAccounts;
 import com.ebike.repository.auth.UserRepository;
 import com.ebike.common.constants.PermissionConstants;
 import com.ebike.model.entity.user.AddressType;
@@ -43,14 +44,14 @@ public class UserProfileServiceImpl implements UserProfileService {
     @Override
     @Transactional(readOnly = true)
     public UserBasicResponse getUser(Long userId, Authentication authentication) {
-        assertCanAccessUser(userId, authentication);
+        assertCanAccessUser(userId, authentication, false);
         return toUserBasicResponse(getUserOrThrow(userId));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<UserAddressResponse> getAddresses(Long userId, Authentication authentication) {
-        assertCanAccessUser(userId, authentication);
+        assertCanAccessUser(userId, authentication, false);
         validateUser(userId);
         return userAddressRepository.findByUserId(userId).stream()
             .sorted(Comparator.comparing(UserAddress::getId))
@@ -157,7 +158,7 @@ public class UserProfileServiceImpl implements UserProfileService {
     @Override
     @Transactional(readOnly = true)
     public UserPreferenceResponse getPreferences(Long userId, Authentication authentication) {
-        assertCanAccessUser(userId, authentication);
+        assertCanAccessUser(userId, authentication, false);
         validateUser(userId);
         UserPreference preference = userPreferenceRepository.findByUserId(userId).orElse(null);
         return preference == null
@@ -204,13 +205,9 @@ public class UserProfileServiceImpl implements UserProfileService {
         getUserOrThrow(userId);
     }
 
-    private void assertCanAccessUser(Long userId, Authentication authentication) {
-        assertCanAccessUser(userId, authentication, false);
-    }
-
     /**
-     * The owner may always read and change their own data. Another person's data needs user:view to read and user:manage to write, and the
-     * account of an administrator is hidden (404) from anyone who is not an administrator themselves.
+     * The owner may always read and change their own data. Another person's data can be read with user:view (or user:manage) and changed
+     * only by an administrator; the account of an administrator is hidden (404) from anyone who is not an administrator themselves.
      */
     private void assertCanAccessUser(Long userId, Authentication authentication, boolean write) {
         if (authentication == null || authentication.getName() == null || authentication.getName().isBlank()) {
@@ -219,45 +216,32 @@ public class UserProfileServiceImpl implements UserProfileService {
         User caller = userRepository.findByUsername(authentication.getName())
             .or(() -> userRepository.findByEmail(authentication.getName()))
             .orElse(null);
-        boolean canWrite = hasAuthority(authentication, PermissionConstants.UserManagement.USER_MANAGE);
-        boolean canRead = canWrite || hasAuthority(authentication, PermissionConstants.UserManagement.USER_VIEW);
+        boolean canRead = hasAuthority(authentication, PermissionConstants.UserManagement.USER_MANAGE)
+            || hasAuthority(authentication, PermissionConstants.UserManagement.USER_VIEW);
+        boolean administrator = AdminAccounts.isAdministrator(authentication);
         if (caller != null && caller.getId() != null && caller.getId().equals(userId)) {
             return;
         }
-        if (caller == null && !canRead) {
+        if (caller == null && !canRead && !administrator) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Không tìm thấy tài khoản đang đăng nhập.");
         }
-        if (!canRead) {
+        if (!canRead && !administrator) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn chỉ xem được thông tin của chính mình.");
         }
-        if (write && !canWrite) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền sửa thông tin của người dùng khác.");
-        }
-        if (userId != null && !isAdministrator(authentication)) {
+        if (userId != null && !administrator) {
             userRepository.findById(userId).ifPresent(target -> {
-                if (target.getRoles() != null && target.getRoles().stream()
-                    .anyMatch(role -> "ADMIN".equals(role.getName()) || "SUPER_ADMIN".equals(role.getName()))) {
+                if (AdminAccounts.hasAdminRole(target)) {
                     throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng.");
                 }
             });
+        }
+        if (write && !administrator) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn chỉ sửa được địa chỉ và cài đặt của chính mình.");
         }
     }
 
     private static boolean hasAuthority(Authentication authentication, String name) {
         return authentication.getAuthorities().stream().anyMatch(a -> name.equals(a.getAuthority()));
-    }
-
-    private static boolean isAdministrator(Authentication authentication) {
-        return hasAuthority(authentication, "ROLE_ADMIN") || hasAuthority(authentication, "ROLE_SUPER_ADMIN");
-    }
-
-    private User getAuthenticatedUser(Authentication authentication) {
-        if (authentication == null || authentication.getName() == null || authentication.getName().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Bạn cần đăng nhập.");
-        }
-        return userRepository.findByUsername(authentication.getName())
-            .or(() -> userRepository.findByEmail(authentication.getName()))
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Không tìm thấy tài khoản đang đăng nhập."));
     }
 
     private AddressType parseAddressType(String value) {

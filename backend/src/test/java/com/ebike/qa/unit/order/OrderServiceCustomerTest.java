@@ -114,16 +114,16 @@ class OrderServiceCustomerTest extends OrderServiceTestBase {
     @Test
     void anotherCustomerAndGuestOrdersAreForbidden() {
         order(10, OrderStatus.PENDING, alice);
-        assertStatus(HttpStatus.FORBIDDEN, () -> service.requestCancellation(10L, new OrderCancellationRequest("x", null), bobAuth));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.requestCancellation(10L, new OrderCancellationRequest("x", null), bobAuth));
         order(11, OrderStatus.PENDING, null);
-        assertStatus(HttpStatus.FORBIDDEN, () -> service.requestCancellation(11L, new OrderCancellationRequest("x", null), aliceAuth));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.requestCancellation(11L, new OrderCancellationRequest("x", null), aliceAuth));
         assertThat(accessory.getStockQuantity()).isEqualTo(10);
     }
 
     @Test
     void staffCannotUseTheCustomerCancelEndpointOnSomeoneElsesOrder() {
         order(10, OrderStatus.PENDING, alice);
-        assertStatus(HttpStatus.FORBIDDEN, () -> service.requestCancellation(10L, new OrderCancellationRequest("x", null), staffAuth));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.requestCancellation(10L, new OrderCancellationRequest("x", null), staffAuth));
     }
 
     @Test

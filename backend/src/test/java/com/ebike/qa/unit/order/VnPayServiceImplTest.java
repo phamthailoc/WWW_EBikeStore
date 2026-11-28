@@ -188,7 +188,7 @@ class VnPayServiceImplTest {
     void create_anotherCustomerCannotPayMyOrder() {
         ownedOrder("1000000");
         assertThatThrownBy(() -> service.createPaymentUrl(new VnPayCreatePaymentRequest(10L, null), "1.2.3.4", "mallory", false))
-            .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+            .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
         verify(paymentRepository, never()).save(any());
     }
 
@@ -196,7 +196,7 @@ class VnPayServiceImplTest {
     void create_anonymousCallerCannotPayAnAccountOrder() {
         ownedOrder("1000000");
         assertThatThrownBy(() -> service.createPaymentUrl(new VnPayCreatePaymentRequest(10L, null), "1.2.3.4", null, false))
-            .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+            .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
     }
 
     @Test

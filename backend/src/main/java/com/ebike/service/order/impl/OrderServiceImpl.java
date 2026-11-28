@@ -648,7 +648,7 @@ public class OrderServiceImpl implements OrderService {
         User currentUser = getAuthenticatedUser(authentication);
 
         if (order.getUser() == null || !order.getUser().getId().equals(currentUser.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn chỉ hủy được đơn hàng của mình.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng.");
         }
 
         if (order.getStatus() == OrderStatus.CANCELLED) {

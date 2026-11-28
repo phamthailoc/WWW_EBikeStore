@@ -2,6 +2,7 @@ package com.ebike.service.admin;
 
 import com.ebike.model.entity.auth.User;
 import com.ebike.repository.auth.UserRepository;
+import com.ebike.repository.auth.AuthenticationLogRepository;
 import com.ebike.repository.installment.InstallmentApplicationRepository;
 import com.ebike.repository.notification.NotificationRepository;
 import com.ebike.repository.product.StockAlertRepository;
@@ -31,6 +32,8 @@ import org.springframework.web.server.ResponseStatusException;
  * {@code deleted_<id>...} so the person can register again with the same ones. The shop's own note on a warranty request (staff_note) is
  * kept as part of the repair record, so staff must not write a customer's phone number or address in it. The name, phone and address printed on
  * past orders are part of the sales record and stay as they are; the email typed at checkout stays on the order too, but a receipt or warranty card of an erased account never prints an email.
+ *
+ * <p>The sign-in history (IP address and browser of each login) is deleted. The audit row that records the erasure request itself keeps the IP address of the request as proof that the owner asked for it.
  */
 @Component
 public class AccountErasure {
@@ -48,6 +51,7 @@ public class AccountErasure {
     private final InstallmentApplicationRepository installments;
     private final UserRepository users;
     private final ProductReviewService reviews;
+    private final AuthenticationLogRepository authenticationLogs;
     private final PasswordEncoder passwordEncoder;
     /** The showroom's clock ({@code app.time-zone}): the cancellation stamps match the booking times, which are the showroom's local time. */
     private final Clock clock;
@@ -63,6 +67,7 @@ public class AccountErasure {
         InstallmentApplicationRepository installments,
         UserRepository users,
         ProductReviewService reviews,
+        AuthenticationLogRepository authenticationLogs,
         PasswordEncoder passwordEncoder,
         @Value("${app.time-zone:Asia/Ho_Chi_Minh}") String timeZone
     ) {
@@ -76,6 +81,7 @@ public class AccountErasure {
         this.installments = installments;
         this.users = users;
         this.reviews = reviews;
+        this.authenticationLogs = authenticationLogs;
         this.passwordEncoder = passwordEncoder;
         this.clock = Clock.system(ZoneId.of(timeZone));
     }
@@ -114,6 +120,7 @@ public class AccountErasure {
         installments.clearPersonalDataOf(id, now);
         reviews.removeReviewsOf(id);
         // the sign-in history keeps the IP address and browser string of each login, which identify the person
+        authenticationLogs.deleteByUserId(id);
         user.getAuthenticationLogs().clear();
 
         user.setUsername("deleted_" + id);

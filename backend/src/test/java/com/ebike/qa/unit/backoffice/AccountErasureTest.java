@@ -47,6 +47,7 @@ class AccountErasureTest {
     InstallmentApplicationRepository installments = mock(InstallmentApplicationRepository.class);
     UserRepository users = mock(UserRepository.class);
     ProductReviewService reviews = mock(ProductReviewService.class);
+    com.ebike.repository.auth.AuthenticationLogRepository authLogs = mock(com.ebike.repository.auth.AuthenticationLogRepository.class);
     PasswordEncoder encoder = mock(PasswordEncoder.class);
     AccountErasure erasure;
     User user;
@@ -54,7 +55,7 @@ class AccountErasureTest {
     @BeforeEach
     void setUp() {
         erasure = new AccountErasure(addresses, favorites, preferences, notifications, stockAlerts, warranty, rides, installments, users,
-            reviews, encoder, "Asia/Ho_Chi_Minh");
+            reviews, authLogs, encoder, "Asia/Ho_Chi_Minh");
         when(encoder.encode(anyString())).thenAnswer(i -> "ENC(" + i.getArgument(0) + ")");
         user = Fx.user(42L, "tien", "tien@example.com", "CUSTOMER");
         user.setFirstName("Le");
