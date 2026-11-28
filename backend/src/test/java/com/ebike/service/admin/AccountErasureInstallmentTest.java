@@ -31,7 +31,7 @@ class AccountErasureInstallmentTest {
         AccountErasure erasure = new AccountErasure(
             mock(UserAddressRepository.class), mock(UserFavoriteRepository.class), mock(UserPreferenceRepository.class),
             mock(NotificationRepository.class), mock(StockAlertRepository.class), mock(WarrantyClaimRepository.class),
-            mock(TestRideBookingRepository.class), installments, users, mock(ProductReviewService.class), mock(com.ebike.repository.auth.AuthenticationLogRepository.class), mock(PasswordEncoder.class), "Asia/Ho_Chi_Minh");
+            mock(TestRideBookingRepository.class), installments, users, mock(ProductReviewService.class), mock(PasswordEncoder.class), "Asia/Ho_Chi_Minh");
         User user = new User();
         user.setId(42L);
 
@@ -50,7 +50,7 @@ class AccountErasureInstallmentTest {
         AccountErasure erasure = new AccountErasure(
             mock(UserAddressRepository.class), mock(UserFavoriteRepository.class), mock(UserPreferenceRepository.class),
             mock(NotificationRepository.class), mock(StockAlertRepository.class), mock(WarrantyClaimRepository.class),
-            mock(TestRideBookingRepository.class), installments, users, mock(ProductReviewService.class), mock(com.ebike.repository.auth.AuthenticationLogRepository.class), mock(PasswordEncoder.class), "Asia/Ho_Chi_Minh");
+            mock(TestRideBookingRepository.class), installments, users, mock(ProductReviewService.class), mock(PasswordEncoder.class), "Asia/Ho_Chi_Minh");
         org.mockito.Mockito.when(installments.countOpenOf(42L)).thenReturn(1L);
         User user = new User();
         user.setId(42L);
