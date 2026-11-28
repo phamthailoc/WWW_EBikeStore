@@ -603,7 +603,8 @@ public class ManagerServiceImpl implements ManagerService {
     }
 
     private boolean isCustomer(User user) {
-        return user.getRoles().stream().map(Role::getName).anyMatch(ROLE_CUSTOMER::equals);
+        return user.getRoles().stream().map(Role::getName).anyMatch(ROLE_CUSTOMER::equals)
+            && user.getRoles().stream().map(Role::getName).noneMatch(name -> "ADMIN".equals(name) || "SUPER_ADMIN".equals(name));
     }
 
     private boolean matchesCustomerSearch(User user, String rawSearch) {

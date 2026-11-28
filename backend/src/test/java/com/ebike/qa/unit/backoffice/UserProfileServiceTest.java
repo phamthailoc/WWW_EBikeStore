@@ -127,24 +127,21 @@ class UserProfileServiceTest {
      * Expected: 403/404 for an admin's record. Actual: returns username and email of the admin.
      */
     @Test
-    @Tag("bug")
-    void bug_managerWithUserViewCanReadAnAdminAccount() {
+    void regression_managerWithUserViewCannotReadAnAdminAccount() {
         Authentication mgr = Fx.auth("mgr", PermissionConstants.UserManagement.USER_VIEW);
         assertThatThrownBy(() -> service.getUser(1L, mgr)).isInstanceOf(ResponseStatusException.class);
     }
 
     /** A read-only permission (user:view) must not allow writing another person's address book. */
     @Test
-    @Tag("bug")
-    void bug_userViewAloneAllowsCreatingAddressForAnotherUser() {
+    void regression_userViewAloneCannotCreateAddressForAnotherUser() {
         Authentication viewer = Fx.auth("mgr", PermissionConstants.UserManagement.USER_VIEW);
         assertThatThrownBy(() -> service.createAddress(6L, addr("123 Nguyen Trai, P1", "Hà Nội", false), viewer))
             .satisfies(t -> assertStatus(t, HttpStatus.FORBIDDEN));
     }
 
     @Test
-    @Tag("bug")
-    void bug_userViewAloneAllowsDeletingAnotherUsersAddress() {
+    void regression_userViewAloneCannotDeleteAnotherUsersAddress() {
         Authentication viewer = Fx.auth("mgr", PermissionConstants.UserManagement.USER_VIEW);
         when(addresses.findByIdAndUserId(9L, 6L)).thenReturn(Optional.of(saved(9L, other, false)));
         assertThatThrownBy(() -> service.deleteAddress(6L, 9L, viewer)).satisfies(t -> assertStatus(t, HttpStatus.FORBIDDEN));
