@@ -118,13 +118,18 @@ public class GeminiChatClient {
         return true;
     }
 
+    /** The text of the first candidate; null when there is none or when Gemini stopped at the token limit (the answer is cut off). */
     @SuppressWarnings("unchecked")
-    private String extractText(Map<String, Object> response) {
+    static String extractText(Map<String, Object> response) {
         if (response == null) {
             return null;
         }
         List<Map<String, Object>> candidates = (List<Map<String, Object>>) response.get("candidates");
         if (candidates == null || candidates.isEmpty()) {
+            return null;
+        }
+        if ("MAX_TOKENS".equals(candidates.get(0).get("finishReason"))) {
+            LOGGER.warn("Gemini answer was cut off at the token limit; chatbot will use fallback response.");
             return null;
         }
         Map<String, Object> content = (Map<String, Object>) candidates.get(0).get("content");
