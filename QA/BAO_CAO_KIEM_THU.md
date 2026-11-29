@@ -147,3 +147,27 @@ Mã: **M** = chạy tay, **U** = unit test, **S** = Selenium, **UI** = đánh gi
 3. U-06, M-21, M-25 — các lỗi liên quan tiền.
 4. M-12, M-23, U-08 — validate email/độ dài và handler 400 thay vì 500.
 5. M-18, M-19, M-20, U-03 — khoá trạng thái sau khi giao.
+
+## 8. Trạng thái sửa lỗi (cập nhật 29/11/2026)
+
+Mọi lỗi ở mục 4 đã được sửa trên `develop` theo kế hoạch `QA/KE_HOACH_SUA_LOI.md`; chi tiết từng batch ở `QA/TIEN_DO_SUA_LOI.md`.
+
+| Mã lỗi | Batch | Đã sửa ở PR |
+|---|---|---|
+| U-01, U-02, U-07, C-01 | B1 (+ gia cố B1b) | #42, #43 |
+| M-01, M-02 | B2 | #44 |
+| U-06, U-10, M-24, M-21, U-03, U-04, M-25/U-11, M-22 | B3 | #46 |
+| U-08, M-12, M-13, U-09, M-23, U-15, M-10, M-17, M-11 | B4 | #47 |
+| M-18/U-12, M-19, M-20, U-05 | B5 | #49 |
+| U-14, U-13, M-15 | B6 | #51 |
+| U-16, U-17, M-06, U-20, U-18 | B7 | #52 |
+| M-26/U-19 | B9 | #53 |
+| M-05, NPE trạng thái null, lịch sử kho trang đầu, tài liệu lệch code (4.5), ghi chú rate limit theo JVM | B10 | #55 |
+| M-03, M-04, M-07, M-08, M-09, M-14, M-16, UI-01, UI-02, UI-03, S-01, S-02, S-03 | B8 | #54 |
+| Test Selenium lệch quyết định mới, test chập chờn, chọn màu còn hàng | B11 | #56 |
+
+Kết quả hồi quy cuối (`develop` `9d54bff`, app thật, DB `ebike_qa`): unit 3818 test, **0 đỏ** (không còn test `bug_*` nào); Selenium QA 180 test xanh (2 lần chạy liên tiếp, không còn test chập chờn); bộ Selenium cũ `com.ebike.selenium` 128 test xanh (`OrderDocumentsSeleniumTest` cần app không bật SMTP).
+
+**Khi triển khai** lên DB đang chạy: đặt `APP_ORDER_EMAIL_OTP_HMAC_SECRET`; chạy `update_otp_requester_key.sql` (B1b), `update_products_search_text.sql` (B7, trước khi khởi động) và `update_products_motorbike_category.sql` (B10).
+
+Việc còn mở (ngoài phạm vi các batch): xem `QA/TIEN_DO_SUA_LOI.md` §5.
