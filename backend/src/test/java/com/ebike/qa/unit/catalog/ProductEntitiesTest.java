@@ -15,7 +15,6 @@ import com.ebike.model.entity.product.VehicleType;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -63,6 +62,26 @@ class ProductEntitiesTest {
     }
 
     @Test
+    void searchTextCoversNameAndDescriptionWithoutAccents() {
+        Product product = new Product();
+        product.setName("Xe Điện Đạp");
+        product.setDescription("Quãng đường DÀI");
+        ReflectionTestUtils.invokeMethod(product, "onCreate");
+        assertThat(product.getSearchText()).isEqualTo("xe dien dap quang duong dai");
+    }
+
+    @Test
+    void updateCallbackRefreshesSearchTextAfterANameOrDescriptionChange() {
+        Product product = new Product();
+        product.setName("Cũ");
+        ReflectionTestUtils.invokeMethod(product, "onCreate");
+        product.setName("Mới");
+        product.setDescription("Pin lớn");
+        ReflectionTestUtils.invokeMethod(product, "onUpdate");
+        assertThat(product.getSearchText()).isEqualTo("moi pin lon");
+    }
+
+    @Test
     void variantAndCategoryDefaults() {
         ProductVariant variant = new ProductVariant();
         assertThat(variant.getActive()).isTrue();
@@ -77,8 +96,7 @@ class ProductEntitiesTest {
      * scoring and the JSON-LD "brand". ProductSpecification.java:32.
      */
     @Test
-    @Tag("bug")
-    void bug_specificationBrandDefaultsToACompetitorPlaceholder() {
+    void regression_specificationBrandDefaultsToACompetitorPlaceholder() {
         assertThat(new ProductSpecification().getBrand()).isNull();
     }
 

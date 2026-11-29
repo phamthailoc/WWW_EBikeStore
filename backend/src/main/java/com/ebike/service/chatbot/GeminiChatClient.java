@@ -69,6 +69,12 @@ public class GeminiChatClient {
                         LOGGER.warn("Gemini model {} unavailable ({}); trying the next model.", model, exception.getStatusCode().value());
                         break;
                     }
+                    int status = exception.getStatusCode().value();
+                    if (status == 400 || status == 401 || status == 403) {
+                        // A bad request or API key fails the same way on every attempt and every model: give up at once.
+                        LOGGER.warn("Gemini rejected the request ({}); chatbot will use fallback response.", status);
+                        return null;
+                    }
                     if (!retry(model, attempt, maxAttempts, exception)) {
                         return null;
                     }

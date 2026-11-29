@@ -19,6 +19,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,6 +36,10 @@ import org.springframework.web.server.ResponseStatusException;
 public class AdminProductImageService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AdminProductImageService.class);
+
+    private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/webp", "image/gif");
+    /** Longest file name kept in an S3 key (a key is at most 1024 bytes). */
+    private static final int MAX_FILENAME_LENGTH = 100;
 
     private final ProductRepository productRepository;
     private final ProductVariantRepository productVariantRepository;
@@ -68,7 +73,7 @@ public class AdminProductImageService {
         Product product = findProduct(productId);
         ProductVariant variant = validateVariant(product, variantId);
         byte[] content = readImageBytes(file);
-        String contentType = resolveContentType(file);
+        String contentType = resolveContentType(file, content);
         String s3Key = buildS3Key(product.getId(), variant == null ? null : variant.getId(), file.getOriginalFilename());
         String publicUrl = storageService.upload(s3Key, content, contentType);
 
@@ -119,7 +124,7 @@ public class AdminProductImageService {
 
         if (file != null && !file.isEmpty()) {
             byte[] content = readImageBytes(file);
-            String contentType = resolveContentType(file);
+            String contentType = resolveContentType(file, content);
             String newKey = buildS3Key(
                 image.getProduct().getId(),
                 image.getVariant() == null ? null : image.getVariant().getId(),
@@ -261,12 +266,43 @@ public class AdminProductImageService {
         }
     }
 
-    private String resolveContentType(MultipartFile file) {
+    /** The declared type must be JPEG, PNG, WebP or GIF (SVG can carry scripts) and the first bytes must really be that image format. */
+    private String resolveContentType(MultipartFile file, byte[] content) {
         String contentType = file.getContentType();
-        if (contentType == null || !contentType.toLowerCase(Locale.ROOT).startsWith("image/")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ tải lên được tệp ảnh.");
+        String declared = contentType == null ? "" : contentType.trim().toLowerCase(Locale.ROOT);
+        if (declared.equals("image/jpg")) {
+            declared = "image/jpeg";
         }
-        return contentType;
+        if (!ALLOWED_IMAGE_TYPES.contains(declared)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ tải lên được ảnh JPEG, PNG, WebP hoặc GIF.");
+        }
+        if (!declared.equals(detectImageType(content))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nội dung tệp không phải ảnh " + declared.substring("image/".length()).toUpperCase(Locale.ROOT) + " hợp lệ.");
+        }
+        // Only the non-standard alias is normalised; every other declared type is stored as given.
+        return contentType.trim().equalsIgnoreCase("image/jpg") ? "image/jpeg" : contentType.trim();
+    }
+
+    /** The image format the first bytes show (magic numbers), or null when they are none of the allowed formats. */
+    static String detectImageType(byte[] b) {
+        if (b == null) {
+            return null;
+        }
+        if (b.length >= 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) {
+            return "image/jpeg";
+        }
+        if (b.length >= 8 && (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G'
+            && b[4] == 0x0D && b[5] == 0x0A && b[6] == 0x1A && b[7] == 0x0A) {
+            return "image/png";
+        }
+        if (b.length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+            && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') {
+            return "image/webp";
+        }
+        if (b.length >= 6 && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8' && (b[4] == '7' || b[4] == '9') && b[5] == 'a') {
+            return "image/gif";
+        }
+        return null;
     }
 
     private String buildS3Key(Long productId, Long variantId, String originalFilename) {
@@ -281,7 +317,13 @@ public class AdminProductImageService {
 
     private String sanitizeFilename(String originalFilename) {
         String filename = originalFilename == null || originalFilename.isBlank() ? "image.bin" : originalFilename.trim();
-        return filename.replaceAll("[^a-zA-Z0-9._-]", "-");
+        String safe = filename.replaceAll("[^a-zA-Z0-9._-]", "-");
+        if (safe.length() > MAX_FILENAME_LENGTH) {
+            int dot = safe.lastIndexOf('.');
+            String extension = dot >= 0 && safe.length() - dot <= 10 ? safe.substring(dot) : "";
+            safe = safe.substring(0, MAX_FILENAME_LENGTH - extension.length()) + extension;
+        }
+        return safe;
     }
 
     private String normalizeText(String value) {

@@ -94,7 +94,8 @@ CREATE TABLE `products` (
     review_count INT DEFAULT 0,
     is_featured TINYINT(1) DEFAULT FALSE,
     is_active TINYINT(1) DEFAULT TRUE,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    search_text LONGTEXT NULL -- name + description without accents, lower case; the app fills it (rows from SQL get it at startup)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `reviews`;
@@ -114,7 +115,7 @@ CREATE TABLE `product_specifications` (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     product_id BIGINT UNIQUE NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     model_code VARCHAR(100),
-    brand VARCHAR(100) NOT NULL DEFAULT 'Yadea-style',
+    brand VARCHAR(100) NOT NULL DEFAULT 'KINETIC',
     vehicle_type VARCHAR(50) NOT NULL DEFAULT 'E_SCOOTER',
     battery_type VARCHAR(50),
     battery_capacity_ah DECIMAL(8, 2),
