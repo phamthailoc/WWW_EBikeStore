@@ -257,6 +257,7 @@ class OrderDocumentsSeleniumTest extends StorefrontSeleniumTest {
         // 3. deliver it with frame numbers
         for (String status : new String[] {"CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"}) {
             if (status.equals("SHIPPED")) enterUnits(manager, orderId);
+            if (status.equals("DELIVERED")) confirmPayment(manager, orderId);
             call(manager, "PATCH", "/api/v1/orders/" + orderId + "/status", Map.of("status", status));
         }
         JsonNode order = call(manager, "GET", "/api/v1/orders/" + orderId, null);
@@ -390,6 +391,7 @@ class OrderDocumentsSeleniumTest extends StorefrontSeleniumTest {
             }
             call(manager, "PATCH", "/api/v1/orders/" + orderId + "/status", Map.of("status", "READY_FOR_PICKUP"));
             enterUnits(manager, orderId);
+            confirmPayment(manager, orderId);
             call(manager, "PATCH", "/api/v1/orders/" + orderId + "/status", Map.of("status", "DELIVERED"));
 
             String receipt = textOf(download(api, "/api/v1/orders/" + orderId + "/receipt").body());
@@ -469,6 +471,7 @@ class OrderDocumentsSeleniumTest extends StorefrontSeleniumTest {
         try {
             long orderId = placePickupOrderOverRest(slug);
             for (String status : new String[] {"CONFIRMED", "PROCESSING", "READY_FOR_PICKUP", "DELIVERED"}) {
+                if (status.equals("DELIVERED")) confirmPayment(manager, orderId);
                 call(manager, "PATCH", "/api/v1/orders/" + orderId + "/status", Map.of("status", status));
             }
             openOrder(orderId);

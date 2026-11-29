@@ -89,6 +89,7 @@ class WarrantySeleniumTest extends StorefrontSeleniumTest {
         long orderId = findOrder(orderNumber).path("id").asLong();
         for (String status : new String[] {"CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"}) {
             if (status.equals("SHIPPED")) enterUnits(manager, orderId);
+            if (status.equals("DELIVERED")) confirmPayment(manager, orderId);
             call(manager, "PATCH", "/api/v1/orders/" + orderId + "/status", Map.of("status", status));
         }
         JsonNode order = call(manager, "GET", "/api/v1/orders/" + orderId, null);
@@ -271,7 +272,7 @@ class WarrantySeleniumTest extends StorefrontSeleniumTest {
             call(client, "POST", "/api/v1/auth/login", Map.of("usernameOrEmail", name, "password", PASSWORD));
             long orderId = placePickupOrder(client, email);
             for (String status : new String[] {"CONFIRMED", "PROCESSING", "READY_FOR_PICKUP", "DELIVERED"}) {
-                if (status.equals("DELIVERED")) enterUnits(manager, orderId);
+                if (status.equals("DELIVERED")) { enterUnits(manager, orderId); confirmPayment(manager, orderId); }
                 call(manager, "PATCH", "/api/v1/orders/" + orderId + "/status", Map.of("status", status));
             }
             JsonNode unit = listOf(call(client, "GET", "/api/v1/warranty/units", null)).iterator().next();
