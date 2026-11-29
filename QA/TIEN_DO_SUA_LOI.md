@@ -1,6 +1,6 @@
 # TIẾN ĐỘ SỬA LỖI QA — EBikeStore (Kinetic)
 
-Cập nhật: 27/11/2026 (tạm dừng theo yêu cầu). Kế hoạch gốc: `QA/KE_HOACH_SUA_LOI.md`. Danh sách lỗi: `QA/BAO_CAO_KIEM_THU.md`, `QA/findings.md`.
+Cập nhật: 29/11/2026 (đang chạy tiếp, vòng lặp 30 phút). Kế hoạch gốc: `QA/KE_HOACH_SUA_LOI.md`. Danh sách lỗi: `QA/BAO_CAO_KIEM_THU.md`, `QA/findings.md`.
 
 ## 1. Tóm tắt
 
@@ -9,11 +9,17 @@ Cập nhật: 27/11/2026 (tạm dừng theo yêu cầu). Kế hoạch gốc: `QA
 | B1 | OTP dò được (U-01), cooldown gửi lại (U-02), lộ tài khoản khi đăng nhập (U-07), IP VNPay giả được (C-01) | **Đã merge** | #42 → `9d82b81` |
 | B1b | Gia cố OTP: cooldown + giới hạn theo người gửi, OTP lưu HMAC, giới hạn mỗi ngày, tài khoản bị khoá không lộ khi sai mật khẩu | **Đã merge** | #43 → `b8d59de` |
 | B2 | `@import` CSS (M-02: font + icon toàn site), banner trang chủ (M-01) | **Đã merge** | #44 → `81009c0` |
-| B3 | Lỗi liên quan tiền: U-06, U-10, M-24, M-21, U-03, U-04, M-25/U-11, M-22 | Opus **đã duyệt** (2 lượt); Selenium trên app thật **chưa chạy xong**; chưa push | nhánh local `fix/qa-money` |
-| B4 | Validate đầu vào: U-08, M-12, M-13, U-09, M-23, U-15, M-10, M-17, M-11 | **Đang viết dở**, chưa chạy test, chưa review | nhánh local `fix/qa-validation` (commit WIP `20ec2e3`) |
-| B5–B11 | Giao nhận, phân quyền, tìm kiếm/ảnh, chatbot, lỗi thấp/tài liệu, giao diện, hồi quy cuối | Chưa bắt đầu | — |
+| B3 | Lỗi liên quan tiền: U-06, U-10, M-24, M-21, U-03, U-04, M-25/U-11, M-22 | **Đã merge** | #46 → `d3879f8` |
+| B4 | Validate đầu vào: U-08, M-12, M-13, U-09, M-23, U-15, M-10, M-17, M-11 | **Đã merge** | #47 → `755b4e0` (nhánh `fix/qa-input-validation`) |
+| B5 | Giao nhận: M-18, U-12, M-19, M-20 (D2), D3, U-05 | **Đã merge** | #49 → `85c0c21` (nhánh `fix/qa-shipment-rules`; #48 đóng vì lỡ chứa thư QA) |
+| B6 | Phân quyền/quyền riêng tư: U-14, U-13, M-15 | Opus duyệt; chờ Selenium (chạy chung với B8) | nhánh local `fix/qa-access-privacy` (`78c8a7b`, đã rebase lên B5) |
+| B7 | Tìm kiếm/lọc/ảnh: U-16, U-17, M-06, U-20, U-18 | Opus duyệt; chờ Selenium (chạy chung với B9); **cần chạy** `update_products_search_text.sql` | `fix/qa-catalog` (`db9bd30`) |
+| B9 | Chatbot: U-19, M-26 | Opus duyệt (3 lượt, mô phỏng 123 câu hỏi); chờ Selenium + 1 hội thoại Gemini thật | `fix/qa-chatbot` (`c8e673f`, trên B7) |
+| B10 | NPE, M-05 (D8: danh mục "Xe máy điện"), tài liệu | Opus duyệt; chờ Selenium; **cần chạy** `update_products_motorbike_category.sql` | `fix/qa-low-docs` (`3999e99`) |
+| B8 | Giao diện: M-03, M-04, M-07, M-08, M-09, M-14, UI-01..03, S-01..03; M-16 dialog dùng chung (D7, commit riêng) | Opus duyệt (B8a) + sửa theo review B8b; Selenium đang chạy | nhánh local `fix/qa-ui` (`b211846`, trên B6) |
+| B11 | Hồi quy toàn bộ | Chưa bắt đầu (sau khi merge hết) | — |
 
-Test `bug_*` trên `develop` (sau B2): unit còn **64** tên đỏ (62 failure + 4 error), Selenium `KnownDefectsTest` còn **4** đỏ (2 trang JSON thô, mã khuyến mãi làm mất bảng giá, email profile, trang roles). Nhánh B3 làm xanh thêm 9 test unit (còn 55).
+Test `bug_*` unit: 64 tên đỏ sau B2 → 55 sau B3 → 37 sau B4 → 34 sau B5. Các nhánh chưa merge làm xanh thêm: B6 5, B7 12, B9 13, B10 4 → dự kiến 0 khi merge hết (số còn lại thuộc nhóm chưa có batch — kiểm ở B11). Selenium `KnownDefectsTest` trên `develop`: 4 đỏ, B8 làm xanh cả 4.
 
 ## 2. Cách làm việc (đã áp dụng cho mọi batch)
 
@@ -25,7 +31,7 @@ Test `bug_*` trên `develop` (sau B2): unit còn **64** tên đỏ (62 failure +
 3. **Opus review chi tiết** (agent riêng, chỉ đọc): đọc từng hunk, đối chiếu lỗi gốc, tìm ca biên, tự chạy lại toàn bộ test (trong worktree tạm nếu worktree tác giả đang bận). Trả lỗi xếp theo mức độ (important / nit).
 4. **Sonnet sửa theo review → Opus kiểm lại** tới khi không còn lỗi "important".
 5. **Selenium + kiểm tay trên app thật** (mọi batch, do người dùng yêu cầu 27/11): build jar từ nhánh, app cổng 8088, DB `ebike_qa`, hộp thư giả `QA/tools/smtp-sink.js` (2525/2526), khoá VNPay giả trong `qa-selenium.properties`, `APP_RATE_LIMIT_ENABLED=false`; bản thứ hai cổng 8089 bật rate limit khi cần. Chạy toàn bộ `com.ebike.qa.selenium` + kiểm từng lỗi của batch qua API/trình duyệt.
-6. **Push + PR vào `develop`**. **Merge** khi: Opus duyệt, Selenium/kiểm tay đạt, CI xong với job *Unit test* chỉ đỏ đúng số `bug_*` như local và job *Selenium* xanh. (CI *Unit test* đỏ từ PR #41 vì các test `bug_*` cố ý đỏ — phải so số, không coi đỏ là ổn mặc định.)
+6. **Push + PR vào `develop`**. **Merge** khi: Opus duyệt, unit local chỉ đỏ đúng các `bug_*` của batch khác, Selenium/kiểm tay đạt. Từ 28/11 người dùng cho merge **không cần chờ CI**.
 7. Song song: trong lúc một batch chạy Selenium thì batch kế tiếp được viết code; tối đa **một agent viết code + một agent chạy app** cùng lúc (cổng dùng chung). Có vòng lặp 30 phút tự tiếp tục (đã tắt khi dừng).
 
 Quy ước khác: commit một dòng ngắn, không trailer; thông báo lỗi tiếng Việt, lỗi validate trả 400 (không 500); mật khẩu DB, khoá Gemini, khoá VNPay chỉ truyền qua biến môi trường, không ghi vào file.
@@ -69,19 +75,27 @@ Quy ước khác: commit một dòng ngắn, không trailer; thông báo lỗi t
 - `taste.css`: hai `@import` (Google Fonts, Phosphor) lên đầu file. Hero dùng ảnh catalogue (xem D4). `KnownDefectsTest`: tag `bug` ở từng phương thức; `-Dgroups=bug` chọn đúng các lỗi còn mở. Test mới `StaticAssetsTest`.
 - Kiểm: Opus 2 lượt (có thử đột biến); Selenium chỉ `bug_*` đỏ; font/icon/hero kiểm trên 4 trang và màn 375 px.
 
-### B3 — nhánh local `fix/qa-money` (chưa push)
-Commit (đã rebase lên `81009c0`): `52f26b1` pricing + promo, `26c6a12` VNPay/doanh thu/ghi chú hoàn tiền, `c4cbc42` audit sau commit + chặn tổng 0 + giữ dữ liệu VNPay khi hoàn tiền, `f4af892` thêm trạng thái đơn vào lịch sử thanh toán của khách.
-- U-06 tạo/sửa khuyến mãi dùng chung `normalizeMaxDiscount`; số tiền giảm kẹp trong [0, tạm tính].
-- U-10/M-24 thuế trước bạ 0–100%, phí giao ≤ 5.000.000, phí dịch vụ hồ sơ > 0.
-- M-21/D1, U-03 (IPN chỉ đẩy PENDING → CONFIRMED), U-04 (số tiền 0 không tạo URL VNPay), M-25/U-11 (một công thức doanh thu `countsAsRevenue` cho dashboard, báo cáo, totalSpent), M-22 (hoàn tiền cần ghi chú).
-- Opus duyệt ở `bc95113` (nay là `c4cbc42`); unit 55 `bug_*` đỏ (9 đã xanh), không test mới đỏ.
-- **Còn lại:** (1) chạy lại toàn bộ unit sau rebase + commit `f4af892`; (2) hai điểm nhỏ Opus nêu: gọi `assertPayableTotal` trong `updateItemQuantity`, thêm test giao tận nhà có giảm giá lớn hơn tạm tính (tổng = phí giao); (3) Selenium + kiểm tay trên app thật (lần chạy bị dừng giữa chừng); (4) push, PR, CI, merge.
-- Test cũ đã đổi theo quyết định: `adminCanSetFeeToZero` → `registrationServiceFeeOfZeroIsRejected`; các test giảm giá ≥ tạm tính giờ kỳ vọng bị từ chối do tổng 0; test dashboard thiếu `paidAt`.
+### B3 — PR #46 (đã merge, `d3879f8`)
+- U-06 khuyến mãi dùng chung `normalizeMaxDiscount`, giảm giá kẹp trong [0, tạm tính]; U-10/M-24 thuế trước bạ 0–100 %, phí giao ≤ 5.000.000 ₫/xe, phí hồ sơ > 0; tổng thanh toán ≤ 0 bị từ chối ở báo giá, tạo đơn và manager sửa số lượng (kiểm trước khi đổi tồn kho); M-21 (D1), U-03, U-04, M-25/U-11 (một định nghĩa doanh thu), M-22 (hoàn tiền cần ghi chú).
+- Kiểm: Opus 3 lượt; unit 3817, chỉ 55 `bug_*` đỏ; Selenium 180, chỉ 5 `bug_*` của `KnownDefectsTest` đỏ; kiểm tay đủ các mã lỗi (IPN tự ký HMAC) đều đạt.
 
-### B4 — nhánh local `fix/qa-validation` (WIP)
-- Commit `20ec2e3` chứa phần đang làm dở: `common/validation/AccountFieldRules.java`, `VietnamProvinces.java`, sửa `ApiExceptionHandler`, `AuthenticationServiceImpl`, `AdminServiceImpl`, `UserProfileServiceImpl`, `SessionCartService`, `OrderServiceImpl`, `SupportService`, JS profile/admin/workspace và test liên quan. **Chưa chạy test, chưa review.**
-- Lưu ý: agent B4 khi chạy tiếp đã làm việc nhầm trong worktree `qa-project-planning-58d8ed` (nhánh đã được lưu lại như trên).
-- Còn lại: kiểm phần đã làm theo brief B4 trong `KE_HOACH_SUA_LOI.md`, chạy test, rebase sau khi B3 merge (cùng đụng `OrderServiceImpl`, `AdminServiceImpl`), Opus review, Selenium.
+### B4 — PR #47 (đã merge, `755b4e0`)
+- `AccountFieldRules` dùng chung (email ≤ 255, họ/tên ≤ 100, username, mật khẩu ≥ 8, không trim mật khẩu) cho đăng ký, profile, admin tạo/sửa (chỉ kiểm trường gửi lên và thay đổi); đổi email cần mật khẩu hiện tại (D6); tỉnh/thành theo danh sách, lưu đúng tên; 10 xe mỗi sản phẩm cộng mọi màu (báo giá, đơn, giỏ, trang giỏ, manager sửa — chỉ khi tăng); `DataIntegrityViolationException` và lỗi "data too long" của driver (SQLState 22001 / mã 1406) → 400; giới hạn `postalCode` 20, `country` 100.
+- Kiểm: Opus 3 lượt; unit chỉ 37 `bug_*` đỏ; Selenium 180, chỉ 4 `bug_*` đỏ; kiểm tay hơn 35 trường hợp; kiểm lại U-08 trên app thật đạt.
+- Nhánh `fix/qa-validation` trên GitHub là bản WIP cũ `20ec2e3` (không dùng); code đã merge nằm ở `fix/qa-input-validation` (force-push bị chặn nên đẩy nhánh mới).
+
+### B5 — PR #49 (đã merge, `85c0c21`)
+- Giao nhận chỉ đi tới, khoá khi đơn đã giao; khoá số khung/số máy khi đã giao; D2: không giao khi thanh toán chưa PAID (kể cả đơn chưa có bản ghi thanh toán), thông báo theo cách thanh toán; D3: hoàn trả chỉ cho đơn giao tận nhà đã gửi đi, bắt buộc lý do, đi qua đường huỷ đơn chung (hoàn kho, đóng thanh toán chờ, đơn đã PAID hiện "cần hoàn tiền"); U-05 `limit < 1` → 400, mặc định tối đa 2000.
+- Selenium: `Flow.deliver()` và 2 test giao diện bấm "Xác nhận đã thu" trước khi giao (theo D2), assertion giữ nguyên.
+- Kiểm: Opus 2 lượt; unit chỉ 34 `bug_*` đỏ; Selenium 180, chỉ 4 `bug_*` đỏ (AdminCatalog chập chờn, chạy lại đạt); kiểm tay đủ các trường hợp.
+- PR #48 đã đóng: commit `c8cf177` trên nhánh `fix/qa-fulfilment` lỡ chứa 115 file `QA/tools/mails/*.eml` (địa chỉ thử + tên máy). Thư mục đó nay nằm trong `.gitignore` và `.git/info/exclude`.
+
+### B6, B7, B8, B9, B10 — đã review, chờ Selenium
+- B6 (`fix/qa-access-privacy`): `user:view` không đọc được tài khoản admin (404); sửa địa chỉ/tuỳ chọn của người khác chỉ chính chủ hoặc ROLE_ADMIN (403 đồng nhất); danh sách khách của manager bỏ tài khoản admin; tự xoá tài khoản xoá nhật ký đăng nhập (orphan removal); đơn/huỷ đơn/tạo VNPay của người khác → 404 như id không tồn tại. Helper chung `security/AdminAccounts`.
+- B7 (`fix/qa-catalog`): cột `search_text` (bỏ dấu, `đ→d`) cập nhật khi lưu và làm mới lúc khởi động; LIKE escape `!`; lọc giá theo `coalesce(discountPrice, price)`; min > max → 400; sắp xếp tên theo Collator tiếng Việt; brand mặc định `KINETIC`; ảnh kiểm magic bytes (JPEG/PNG/WebP/GIF), chặn SVG, tên file ≤ 100 ký tự; Gemini không retry 400/401/403. **Triển khai:** chạy `backend/database/update_products_search_text.sql` trước khi khởi động (ddl-auto=validate).
+- B9 (`fix/qa-chatbot`, trên B7): FAQ khớp theo từ giữ dấu (chỉ so câu hỏi y hệt mới bỏ dấu); đọc nhiều cách viết ngân sách; câu hỏi giá trống sau gợi ý dùng xe vừa gợi ý; câu hỏi showroom trả danh sách thật; câu hỏi sản phẩm tự nhiên trả danh sách xe; lỗi Gemini/câu trả lời bị cắt → fallback; prompt chống chèn lệnh; nhãn loại xe theo storefront. Định dạng tiền chatbot vẫn "200,000 VND" (Locale.US) để giữ test cũ — xem §5.
+- B10 (`fix/qa-low-docs`): sửa 4 NPE / trang đầu lịch sử kho; 8 xe chuyển sang danh mục mới "Xe máy điện" (D8) + sửa `update_verified_electric_catalog.sql` cho khớp; bỏ hứa song ngữ VI/EN; ghi chú rate limit theo từng JVM. **Triển khai:** chạy `update_products_motorbike_category.sql`.
+- B8 (`fix/qa-ui`, trên B6): trang lỗi HTML cho route storefront (API vẫn JSON); header/footer dùng chung, hiện "Tài khoản" khi đã đăng nhập; mã khuyến mãi sai giữ bảng giá + "Bỏ mã"; lỗi hiện cạnh trường; cột quyền ở /admin/roles; một hàm định dạng giá vi-VN; nhãn enum tiếng Việt thống nhất (E_SCOOTER "Xe tay ga điện", E_MOTORBIKE "Xe máy điện"); vùng bấm, aria-label, skip link; M-16: `dialog.js` thay toàn bộ 16 chỗ `confirm()/prompt()` (11 luồng), helper Selenium `Ui` điều khiển dialog.
 
 ## 5. Việc phát sinh chưa làm (ngoài kế hoạch)
 - Gộp IPv6 theo /64 cho rate limiter và `requester_key` (một dải IPv6 hiện tạo vô số "người gửi").
@@ -90,9 +104,14 @@ Commit (đã rebase lên `81009c0`): `52f26b1` pricing + promo, `26c6a12` VNPay/
 - Tự host Google Fonts và Phosphor (bớt phụ thuộc unpkg/Google, không gửi IP người xem).
 - Đăng ký vẫn trả 409 khi trùng username/email (lộ tài khoản tồn tại) — ngoài phạm vi B1.
 - Chưa kiểm với SMTP thật và VNPay sandbox thật (chờ khoá).
+- Đặt giao nhận PREPARING tự chuyển đơn PENDING → PROCESSING (`syncOrderStatusWithShipment`), bỏ qua bước xác nhận trả góp (phát hiện ở B5).
+- Chatbot nên dùng `DocumentFormat.money` ("1.234.000 ₫") thay cho "200,000 VND"; cần đổi cùng khoảng 10 assertion cũ (phát hiện ở B9).
+- Chatbot: chưa có FAQ trả góp riêng ("trả góp" trả về FAQ tư vấn chung); danh sách từ chung là chỉnh tay, FAQ mới chỉ có từ chung sẽ không khớp.
+- Nhánh `fix/qa-fulfilment` trên GitHub còn commit `c8cf177` chứa thư QA — chờ người dùng quyết định xoá.
 
 ## 6. Cách tiếp tục
-1. B3: vào nhánh `fix/qa-money`, làm 2 điểm nhỏ ở mục 4, chạy `mvn -o test` (tập đỏ = 55 tên `bug_*`), chạy Selenium + kiểm tay theo mục 2.5 (mong đợi chỉ 4 `bug_*` Selenium đỏ), push, PR, chờ CI, merge.
-2. B4: rà commit WIP `20ec2e3`, hoàn thành theo brief, rebase lên `develop` sau B3, review, Selenium, PR.
-3. Tiếp theo theo thứ tự: B5 → B6 → B7 → B9 → B10 → B8 → B11.
-4. Lệnh: Maven `C:/Users/lemin/.m2/wrapper/dists/apache-maven-3.10.0-bin/39q0qgmngdu329psje7bjgne79/apache-maven-3.10.0/bin/mvn -o` trong `backend/`; Selenium `mvn -o test -Dtest='com.ebike.qa.selenium.**.*Test' -Dsurefire.failIfNoSpecifiedTests=false -Dqa.baseUrl=http://localhost:8088`.
+1. Selenium trên đỉnh B8 (kiểm cả B6 + B8) → mở PR B6 rồi B8 (đẩy nhánh tên mới vì đã rebase), merge theo thứ tự.
+2. Chạy `update_products_search_text.sql` trên `ebike_qa`, Selenium trên đỉnh B9 (kiểm B7 + B9, thêm 1 hội thoại Gemini thật) → PR B7, B9, merge.
+3. Chạy `update_products_motorbike_category.sql` trên `ebike_qa`, Selenium B10 → PR, merge.
+4. B11: chạy lại toàn bộ unit + Selenium trên `develop` sau khi merge hết, sửa test chập chờn (StaleElementReference), cập nhật `QA/BAO_CAO_KIEM_THU.md`.
+5. Lệnh: Maven `C:/Users/lemin/.m2/wrapper/dists/apache-maven-3.10.0-bin/39q0qgmngdu329psje7bjgne79/apache-maven-3.10.0/bin/mvn -o` trong `backend/`; Selenium `mvn -o test -Dtest='com.ebike.qa.selenium.**.*Test' -Dsurefire.failIfNoSpecifiedTests=false -Dqa.baseUrl=http://localhost:8088`. Không bao giờ `git add` thư mục `QA/tools/mails`.
