@@ -174,7 +174,8 @@ class WarrantySeleniumTest extends StorefrontSeleniumTest {
         String engine = order.path("items").get(0).path("units").get(0).path("engineNumber").asText();
         IllegalStateException changed = assertThrows(IllegalStateException.class, () -> call(manager, "PUT", "/api/v1/manager/orders/" + orderId + "/units",
             Map.of("units", List.of(Map.of("orderItemId", itemId, "frameNumber", frame + "X", "engineNumber", engine)))));
-        assertTrue(changed.getMessage().contains("409"), changed.getMessage());
+        // M-19: the order is already delivered, so the numbers are locked (400) before the warranty-request rule (409) is reached
+        assertTrue(changed.getMessage().contains("400") && changed.getMessage().contains("Đơn đã giao nên không sửa được số khung, số máy."), changed.getMessage());
         assertEquals(frame, call(manager, "GET", "/api/v1/orders/" + orderId, null).path("items").get(0).path("units").get(0).path("frameNumber").asText());
         call(manager, "PUT", "/api/v1/manager/orders/" + orderId + "/units",
             Map.of("units", List.of(Map.of("orderItemId", itemId, "frameNumber", frame, "engineNumber", engine))));

@@ -1,6 +1,8 @@
 package com.ebike.selenium;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -38,11 +40,15 @@ class AdminPricingSeleniumTest extends StorefrontSeleniumTest {
         String originalAmount = rule.path("amount").decimalValue().toPlainString();
         String originalStatus = rule.path("status").asText();
         try {
-            call(admin, "PATCH", "/api/v1/admin/pricing-rules/" + id, Map.of("amount", 653000, "status", "ACTIVE"));
-            assertEquals("653000", feeShownAtCheckout(), "checkout must show the new fee");
+            // decision B3-1: the service fee must stay above zero; use a positive value different from the current one
+            int fee = originalAmount.startsWith("653000") ? 654000 : 653000;
+            call(admin, "PATCH", "/api/v1/admin/pricing-rules/" + id, Map.of("amount", fee, "status", "ACTIVE"));
+            assertEquals(String.valueOf(fee), feeShownAtCheckout(), "checkout must show the new fee");
 
-            call(admin, "PATCH", "/api/v1/admin/pricing-rules/" + id, Map.of("amount", 0, "status", "ACTIVE"));
-            assertEquals("0", feeShownAtCheckout(), "an admin may set the fee to zero");
+            IllegalStateException zero = assertThrows(IllegalStateException.class,
+                () -> call(admin, "PATCH", "/api/v1/admin/pricing-rules/" + id, Map.of("amount", 0, "status", "ACTIVE")));
+            assertTrue(zero.getMessage().contains("400") && zero.getMessage().contains("Phí dịch vụ hồ sơ phải lớn hơn 0."), zero.getMessage());
+            assertEquals(String.valueOf(fee), feeShownAtCheckout(), "a refused zero leaves the fee unchanged");
         } finally {
             call(admin, "PATCH", "/api/v1/admin/pricing-rules/" + id, Map.of("amount", new java.math.BigDecimal(originalAmount), "status", originalStatus));
         }
