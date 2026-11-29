@@ -37,6 +37,16 @@ class ManagerOrdersTest extends QaBase {
         ui.until(20, d -> expectedText.equals(statusOf(w, order)));
     }
 
+    /** What the manager does before handing a bike over: opens Thanh toán and presses "Xác nhận đã thu" for the order (signed in already). */
+    private void confirmPaymentInUi(JsonNode o) {
+        WorkspacePage payments = new WorkspacePage(ui).open("/manager/payments");
+        payments.search("search", o.get("orderNumber").asText());
+        WebElement row = payments.waitRow(o.get("orderNumber").asText());
+        ui.click(payments.button(row, "confirm-payment"));
+        payments.waitNotice("Đã cập nhật dữ liệu.");
+        ui.until(20, d -> "Đã thanh toán".equals(payments.cell(payments.rowWith(o.get("orderNumber").asText()), "paymentStatus")));
+    }
+
     @Test
     void statusFlowPendingToDeliveredNeedsFrameAndEngineNumbers() {
         JsonNode o = Flow.guestOrder("PAY_LATER");
@@ -61,6 +71,10 @@ class ManagerOrdersTest extends QaBase {
         ui.click(By.cssSelector("#orderStatusForm button"));
         w.waitNotice("Trạng thái đơn hàng đã cập nhật.");
         ui.until(d -> ui.textOf(By.id("orderTimeline")).contains("Đang giao"));
+        // the bike is handed over only once it is paid: collect the payment first, then come back to the order
+        confirmPaymentInUi(o);
+        w.open("/manager/orders/" + id);
+        ui.visible(By.id("orderStatusForm"));
         ui.selectValue(By.cssSelector("#orderStatusForm select[name=status]"), "DELIVERED");
         ui.click(By.cssSelector("#orderStatusForm button"));
         ui.until(d -> !ui.exists(By.id("orderStatusForm")));
@@ -80,8 +94,11 @@ class ManagerOrdersTest extends QaBase {
         ui.until(20, d -> "Chờ lấy".equals(statusOf(w, o)));
         WebElement select = w.rowWith(o.get("orderNumber").asText()).findElement(By.cssSelector("select[data-action=order-status]"));
         assertTrue(select.getText().contains("Đã nhận"), "the last step of a pickup reads 'Đã nhận': " + select.getText());
-        w.chooseStatus(w.rowWith(o.get("orderNumber").asText()), "DELIVERED");
-        ui.until(20, d -> "Đã giao".equals(statusOf(w, o)));
+        // the customer pays at the store: the payment is collected before the bike is handed over
+        confirmPaymentInUi(o);
+        WorkspacePage list = ordersPageFor(o);
+        list.chooseStatus(list.rowWith(o.get("orderNumber").asText()), "DELIVERED");
+        ui.until(20, d -> "Đã giao".equals(statusOf(list, o)));
     }
 
     @Test

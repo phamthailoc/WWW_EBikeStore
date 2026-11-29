@@ -28,7 +28,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -47,6 +46,8 @@ class ManagerFulfilmentAndStockTest extends ManagerBase {
     private Order delivery(OrderStatus status, ShipmentStatus shipmentStatus) {
         Order o = Fx.order(1L, "ORD-1", status, LocalDateTime.of(2025, 3, 1, 9, 0));
         Fx.shipment(o, shipmentStatus);
+        // a hand-over needs the money in (M-20): the orders here start paid unless a test says otherwise
+        Fx.payment(7L, o, com.ebike.model.entity.order.PaymentMethod.PAY_LATER, com.ebike.model.entity.order.PaymentStatus.PAID, "1000", LocalDateTime.of(2025, 3, 1, 9, 0));
         when(orders.findLockedById(1L)).thenReturn(Optional.of(o));
         return o;
     }
@@ -196,7 +197,8 @@ class ManagerFulfilmentAndStockTest extends ManagerBase {
         Order o = delivery(OrderStatus.SHIPPED, ShipmentStatus.SHIPPED);
         service.updateOrderShipment(1L, ship("DELIVERED", null));
         LocalDateTime first = o.getShipment().getDeliveredAt();
-        service.updateOrderShipment(1L, ship("DELIVERED", null));
+        // the shipment is locked once the order is delivered (M-18): a second save is refused and nothing moves
+        assertThatThrownBy(() -> service.updateOrderShipment(1L, ship("DELIVERED", null))).satisfies(t -> assertStatus(t, HttpStatus.BAD_REQUEST));
         assertThat(o.getShipment().getDeliveredAt()).isEqualTo(first);
         assertThat(o.getStatus()).isEqualTo(OrderStatus.DELIVERED);
     }
@@ -259,19 +261,140 @@ class ManagerFulfilmentAndStockTest extends ManagerBase {
      * it is not even packed (the order status is only synced forwards, ManagerServiceImpl.java:768-780). Expected 400; actual: accepted.
      */
     @Test
-    @Tag("bug")
-    void bug_shipment_canBeMovedBackToPreparingAfterDelivery() {
+    void regression_shipment_canBeMovedBackToPreparingAfterDelivery() {
         Order o = delivery(OrderStatus.DELIVERED, ShipmentStatus.DELIVERED);
         assertThatThrownBy(() -> service.updateOrderShipment(1L, ship("PREPARING", null))).satisfies(t -> assertStatus(t, HttpStatus.BAD_REQUEST));
         assertThat(o.getShipment().getShipmentStatus()).isEqualTo(ShipmentStatus.DELIVERED);
     }
 
     @Test
-    @Tag("bug")
-    void bug_shipment_canBeSetBackToPendingForAnOrderThatIsAlreadyShipped() {
+    void regression_shipment_canBeSetBackToPendingForAnOrderThatIsAlreadyShipped() {
         Order o = delivery(OrderStatus.SHIPPED, ShipmentStatus.SHIPPED);
         assertThatThrownBy(() -> service.updateOrderShipment(1L, ship("PENDING", null))).satisfies(t -> assertStatus(t, HttpStatus.BAD_REQUEST));
         assertThat(o.getShipment().getShipmentStatus()).isEqualTo(ShipmentStatus.SHIPPED);
+    }
+
+    // ------------------------------------------------------------------ B5: forward-only shipment, payment before hand-over, returns
+
+    @ParameterizedTest
+    @EnumSource(value = ShipmentStatus.class, names = {"PENDING", "PREPARING", "SHIPPED", "IN_TRANSIT", "DELIVERED", "RETURNED"})
+    void shipment_aDeliveredOrderIsLocked(ShipmentStatus next) {
+        Order o = delivery(OrderStatus.DELIVERED, ShipmentStatus.DELIVERED);
+        assertThatThrownBy(() -> service.updateOrderShipment(1L, ship(next.name(), "TRACK"))).satisfies(t -> assertStatus(t, HttpStatus.BAD_REQUEST));
+        assertThat(o.getShipment().getShipmentStatus()).isEqualTo(ShipmentStatus.DELIVERED);
+        assertThat(o.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+        verify(orders, never()).save(any());
+        verify(orderService, never()).cancelReturnedOrder(any(), any());
+    }
+
+    @Test
+    void shipment_inTransitCannotGoBackToShipped() {
+        Order o = delivery(OrderStatus.SHIPPED, ShipmentStatus.IN_TRANSIT);
+        assertThatThrownBy(() -> service.updateOrderShipment(1L, ship("SHIPPED", null))).satisfies(t -> assertStatus(t, HttpStatus.BAD_REQUEST));
+        assertThat(o.getShipment().getShipmentStatus()).isEqualTo(ShipmentStatus.IN_TRANSIT);
+    }
+
+    @Test
+    void shipment_preparingCannotGoBackToPending() {
+        Order o = delivery(OrderStatus.PROCESSING, ShipmentStatus.PREPARING);
+        assertThatThrownBy(() -> service.updateOrderShipment(1L, ship("PENDING", null))).satisfies(t -> assertStatus(t, HttpStatus.BAD_REQUEST));
+        assertThat(o.getShipment().getShipmentStatus()).isEqualTo(ShipmentStatus.PREPARING);
+    }
+
+    @Test
+    void shipment_sameStatusAgainStillSavesTheTrackingNumber() {
+        Order o = delivery(OrderStatus.SHIPPED, ShipmentStatus.SHIPPED);
+        service.updateOrderShipment(1L, ship("SHIPPED", "GHN9"));
+        assertThat(o.getShipment().getTrackingNumber()).isEqualTo("GHN9");
+    }
+
+    @Test
+    void shipment_deliveredIsRefusedWhileThePaymentIsNotPaid_andAllowedOnceItIs() {
+        Order o = delivery(OrderStatus.SHIPPED, ShipmentStatus.SHIPPED);
+        Fx.payment(7L, o, com.ebike.model.entity.order.PaymentMethod.PAY_LATER, com.ebike.model.entity.order.PaymentStatus.PENDING, "1000", null);
+        assertThatThrownBy(() -> service.updateOrderShipment(1L, ship("DELIVERED", null))).satisfies(t -> {
+            assertStatus(t, HttpStatus.BAD_REQUEST);
+            assertThat(((org.springframework.web.server.ResponseStatusException) t).getReason()).contains("Xác nhận đã thu");
+        });
+        assertThat(o.getStatus()).isEqualTo(OrderStatus.SHIPPED);
+        assertThat(o.getShipment().getShipmentStatus()).isEqualTo(ShipmentStatus.SHIPPED);
+        o.getPayment().setPaymentStatus(com.ebike.model.entity.order.PaymentStatus.PAID);
+        service.updateOrderShipment(1L, ship("DELIVERED", null));
+        assertThat(o.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+    }
+
+    private static ManagerShipmentUpdateRequest returned(String reason) {
+        return new ManagerShipmentUpdateRequest("RETURNED", null, reason);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ShipmentStatus.class, names = {"SHIPPED", "IN_TRANSIT"})
+    void shipment_returned_cancelsTheOrderThroughTheCancelPath(ShipmentStatus before) {
+        Order o = delivery(OrderStatus.SHIPPED, before);
+        service.updateOrderShipment(1L, returned("  Khách từ chối nhận  "));
+        assertThat(o.getShipment().getShipmentStatus()).isEqualTo(ShipmentStatus.RETURNED);
+        verify(orderService).cancelReturnedOrder(o, "  Khách từ chối nhận  ");
+        verify(orders).save(o);
+        verify(audit).record(any(), org.mockito.ArgumentMatchers.contains("Khách từ chối nhận"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = OrderStatus.class, names = {"PENDING", "CONFIRMED", "PROCESSING"})
+    void shipment_returned_refusedForAnOrderThatNeverLeftTheStore(OrderStatus before) {
+        Order o = delivery(before, ShipmentStatus.PREPARING);
+        assertThatThrownBy(() -> service.updateOrderShipment(1L, returned("x"))).satisfies(t -> assertStatus(t, HttpStatus.BAD_REQUEST));
+        assertThat(o.getStatus()).isEqualTo(before);
+        verify(orderService, never()).cancelReturnedOrder(any(), any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = OrderStatus.class, names = {"PROCESSING", "READY_FOR_PICKUP"})
+    void shipment_returned_refusedForAStorePickupOrder(OrderStatus before) {
+        Order o = pickup(before);
+        assertThatThrownBy(() -> service.updateOrderShipment(1L, returned("x"))).satisfies(t -> assertStatus(t, HttpStatus.BAD_REQUEST));
+        assertThat(o.getStatus()).isEqualTo(before);
+        verify(orderService, never()).cancelReturnedOrder(any(), any());
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.NullAndEmptySource
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"   "})
+    void shipment_returned_needsAReason(String reason) {
+        Order o = delivery(OrderStatus.SHIPPED, ShipmentStatus.SHIPPED);
+        assertThatThrownBy(() -> service.updateOrderShipment(1L, returned(reason))).satisfies(t -> assertStatus(t, HttpStatus.BAD_REQUEST));
+        assertThat(o.getShipment().getShipmentStatus()).isEqualTo(ShipmentStatus.SHIPPED);
+        verify(orderService, never()).cancelReturnedOrder(any(), any());
+    }
+
+    @Test
+    void shipment_returned_isAcceptedWhileThePaymentIsStillUnpaid() {
+        Order o = delivery(OrderStatus.SHIPPED, ShipmentStatus.IN_TRANSIT);
+        o.getPayment().setPaymentStatus(com.ebike.model.entity.order.PaymentStatus.PENDING);
+        service.updateOrderShipment(1L, returned("Khách từ chối nhận hàng thu tiền"));
+        assertThat(o.getShipment().getShipmentStatus()).isEqualTo(ShipmentStatus.RETURNED);
+        verify(orderService).cancelReturnedOrder(o, "Khách từ chối nhận hàng thu tiền");
+    }
+
+    @Test
+    void shipment_delivered_withoutAnyPaymentRow_isRefusedWithTheOnlineWording() {
+        Order o = delivery(OrderStatus.SHIPPED, ShipmentStatus.SHIPPED);
+        o.setPayment(null);
+        assertThatThrownBy(() -> service.updateOrderShipment(1L, ship("DELIVERED", null))).satisfies(t -> {
+            assertStatus(t, HttpStatus.BAD_REQUEST);
+            assertThat(((org.springframework.web.server.ResponseStatusException) t).getReason()).contains("thanh toán trực tuyến");
+        });
+        assertThat(o.getStatus()).isEqualTo(OrderStatus.SHIPPED);
+    }
+
+    @Test
+    void shipment_delivered_unpaidVnpay_isRefusedWithTheOnlineWording() {
+        Order o = delivery(OrderStatus.SHIPPED, ShipmentStatus.SHIPPED);
+        o.getPayment().setPaymentMethod(com.ebike.model.entity.order.PaymentMethod.VNPAY);
+        o.getPayment().setPaymentStatus(com.ebike.model.entity.order.PaymentStatus.PENDING);
+        assertThatThrownBy(() -> service.updateOrderShipment(1L, ship("DELIVERED", null))).satisfies(t -> {
+            assertStatus(t, HttpStatus.BAD_REQUEST);
+            assertThat(((org.springframework.web.server.ResponseStatusException) t).getReason()).contains("thanh toán trực tuyến");
+        });
     }
 
     // ------------------------------------------------------------------ pickup deadline

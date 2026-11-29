@@ -171,6 +171,9 @@ public class OrderServiceImpl implements OrderService {
         Long showroomId,
         Integer limit
     ) {
+        if (limit != null && limit < 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Số đơn hàng cần lấy phải từ 1 trở lên.");
+        }
         User currentUser = getAuthenticatedUser(authentication);
         Long effectiveUserId = isBackOffice(authentication) ? userId : currentUser.getId();
 
@@ -184,7 +187,7 @@ public class OrderServiceImpl implements OrderService {
             .filter(order -> matchesSearch(order, search))
             .filter(order -> matchesShowroom(order, showroomId))
             .sorted(Comparator.comparing(Order::getCreatedAt).reversed())
-            .limit(limit == null || limit < 1 ? Long.MAX_VALUE : Math.min(limit, 2000))
+            .limit(limit == null ? Long.MAX_VALUE : Math.min(limit, 2000))
             .map(this::toResponse)
             .toList();
     }
@@ -352,6 +355,11 @@ public class OrderServiceImpl implements OrderService {
             || (nextStatus == OrderStatus.DELIVERED && order.getStatus() != OrderStatus.SHIPPED);
         if (leavesTheStore && !OrderUnits.isComplete(order)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, UNITS_REQUIRED);
+        }
+
+        // M-20: the bike is handed over only once it is paid; a pay-later order collected on delivery is marked paid first
+        if (nextStatus == OrderStatus.DELIVERED && isUnpaid(order)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, unpaidMessage(order));
         }
 
         if (nextStatus == OrderStatus.CANCELLED) {
@@ -662,6 +670,30 @@ public class OrderServiceImpl implements OrderService {
         cancelOrder(order, request == null ? null : request.reason(), currentUser, "Cancelled by customer");
 
         return toResponse(orderRepository.save(order));
+    }
+
+    /** True when the money has not been collected (a missing payment row counts: an online order has none until the customer starts paying). */
+    public static boolean isUnpaid(Order order) {
+        return order.getPayment() == null || order.getPayment().getPaymentStatus() != PaymentStatus.PAID;
+    }
+
+    /** The 400 text for a hand-over of an unpaid order, by how the customer was to pay. */
+    public static String unpaidMessage(Order order) {
+        PaymentMethod method = order.getPayment() == null ? null : order.getPayment().getPaymentMethod();
+        if (method == PaymentMethod.PAY_LATER || method == PaymentMethod.INSTALLMENT) {
+            return "Đơn hàng chưa được thanh toán nên chưa chuyển sang đã giao/đã nhận được. Hãy vào mục Thanh toán, bấm \"Xác nhận đã thu\" cho khoản của đơn này rồi thử lại.";
+        }
+        return "Khách chưa thanh toán trực tuyến cho đơn này nên chưa giao hoặc bàn giao xe được.";
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(cacheNames = {
+        com.ebike.config.CacheNames.PRODUCT_LIST_CACHE,
+        com.ebike.config.CacheNames.PRODUCT_DETAIL_CACHE
+    }, allEntries = true)
+    public void cancelReturnedOrder(Order order, String reason) {
+        cancelOrder(order, reason, stockLedger.currentStaff(), "Returned by carrier");
     }
 
     private void cancelOrder(Order order, String rawReason, User actor, String paymentNote) {
