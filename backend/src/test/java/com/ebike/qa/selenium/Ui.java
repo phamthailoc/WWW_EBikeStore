@@ -96,7 +96,7 @@ public class Ui {
 
     public String selectedText(By by) { return new Select(visible(by)).getFirstSelectedOption().getText().trim(); }
 
-    public String text(By by) { return w.until(x -> { WebElement e = x.findElement(by); return e.isDisplayed() ? e.getText().trim() : null; }); }
+    public String text(By by) { return w.until(x -> { WebElement e = x.findElement(by); scrollTo(e); return e.isDisplayed() ? e.getText().trim() : null; }); }
 
     public String textOf(By by) { return w.until(x -> x.findElement(by).getDomProperty("textContent").replaceAll("\\s+", " ").trim()); }
 

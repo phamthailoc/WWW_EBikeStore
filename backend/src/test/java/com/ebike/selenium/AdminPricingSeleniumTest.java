@@ -68,9 +68,11 @@ class AdminPricingSeleniumTest extends StorefrontSeleniumTest {
         // The quote reloads after the checkbox changes; wait until the digits settle.
         wait.until(d -> !d.findElement(FEE_LINE).getText().replaceAll("[^0-9]", "").isBlank());
         String fee = driver.findElement(FEE_LINE).getText().replaceAll("[^0-9]", "");
-        // One bike in the cart, so the per-bike label next to the checkbox must match the quote line.
-        assertEquals(fee, driver.findElement(By.id("registrationServicePrice")).getText().replaceAll("[^0-9]", ""),
-            "the label next to the registration checkbox must show the same fee");
-        return fee;
+        // The fee is charged per bike and the cart keeps the bikes of earlier calls: quote line = per-bike label x bikes in the cart.
+        String perBike = driver.findElement(By.id("registrationServicePrice")).getText().replaceAll("[^0-9]", "");
+        long bikes = ((Number) js("return window.KineticCart.read().reduce((n, i) => n + Number(i.quantity || 1), 0)")).longValue();
+        assertEquals(Long.parseLong(perBike) * bikes, Long.parseLong(fee),
+            "the fee line must be the per-bike fee times the " + bikes + " bike(s) in the cart");
+        return perBike;
     }
 }
