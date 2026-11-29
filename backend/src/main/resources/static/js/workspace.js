@@ -10,7 +10,7 @@
   const rideNames = {productName:'Xe',showroomName:'Cửa hàng',showroomAddress:'Địa chỉ',slotStart:'Khung giờ',contactPhone:'Điện thoại',customerNote:'Ghi chú của khách'};
   // V24: the instalment queue's column names
   const installNames = {vehicles:'Xe',orderTotal:'Giá trị đơn',downPayment:'Trả trước',termMonths:'Kỳ hạn',monthlyPayment:'Trả mỗi tháng',monthlyIncome:'Thu nhập khai',idNumberMasked:'Số CCCD (che)',reviewBefore:'Hạn duyệt'};
-  const label = key => (page === '/admin/audit-logs' && auditNames[key]) || (page === '/admin/roles' && roleNames[key]) || (/installments$/.test(page) && installNames[key]) || (/warranty$/.test(page) && warrantyNames[key]) || (/test-rides$/.test(page) && rideNames[key]) || names[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
+  const label = key => ((page === '/admin/audit-logs' || page === '/admin') && auditNames[key]) || (page === '/admin/roles' && roleNames[key]) || (/installments$/.test(page) && installNames[key]) || (/warranty$/.test(page) && warrantyNames[key]) || (/test-rides$/.test(page) && rideNames[key]) || names[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const orderStatusText={PENDING:'Chờ xử lý',CONFIRMED:'Đã xác nhận',PROCESSING:'Đang xử lý',READY_FOR_PICKUP:'Chờ lấy',SHIPPED:'Đang giao',DELIVERED:'Đã giao',CANCELLED:'Đã hủy'};
   const warrantyStatusText={NEW:'Mới gửi',RECEIVED:'Đã tiếp nhận',REPAIRING:'Đang sửa',DONE:'Đã hoàn tất',REJECTED:'Bị từ chối'};

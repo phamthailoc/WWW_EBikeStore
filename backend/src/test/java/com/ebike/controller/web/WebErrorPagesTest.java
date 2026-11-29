@@ -66,7 +66,7 @@ class WebErrorPagesTest {
         views.setContentType("text/html;charset=UTF-8");
         mvc = MockMvcBuilders
             .standaloneSetup(new StorefrontController(products, 14, CLOCK), new ProductController(products))
-            .setControllerAdvice(new WebExceptionHandler(), new ApiExceptionHandler())
+            .setControllerAdvice(new WebExceptionHandler(mock(ThemeModelAdvice.class)), new ApiExceptionHandler())
             .setViewResolvers(views)
             .setLocaleResolver(new FixedLocaleResolver(Locale.forLanguageTag("vi")))
             .build();
@@ -132,5 +132,17 @@ class WebErrorPagesTest {
         when(products.getProducts(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
             .thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "Không được phép."));
         mvc.perform(get("/products")).andExpect(status().isForbidden()).andExpect(view().name("store/error"));
+    }
+
+    @Test
+    void theHeaderLinksASignedInPersonToTheirWorkspaceAndHidesTheSignInLinks() {
+        var customer = new org.springframework.security.authentication.TestingAuthenticationToken("c", "x", "ROLE_CUSTOMER");
+        var manager = new org.springframework.security.authentication.TestingAuthenticationToken("m", "x", "ROLE_MANAGER");
+        var admin = new org.springframework.security.authentication.TestingAuthenticationToken("a", "x", "ROLE_MANAGER", "ROLE_ADMIN");
+        assertEquals("/customer", ThemeModelAdvice.homeOf(customer));
+        assertEquals("/manager", ThemeModelAdvice.homeOf(manager));
+        assertEquals("/admin", ThemeModelAdvice.homeOf(admin));
+        assertEquals(null, ThemeModelAdvice.homeOf(null));
+        assertEquals(null, ThemeModelAdvice.homeOf(new org.springframework.security.authentication.AnonymousAuthenticationToken("k", "anon", java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ANONYMOUS")))));
     }
 }

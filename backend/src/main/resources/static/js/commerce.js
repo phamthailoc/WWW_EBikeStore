@@ -86,7 +86,7 @@
       if(!input||input.disabled)return false;
       const id='error-'+name,note=document.createElement('p');
       note.className='commerce-error field-error';note.id=id;note.textContent=message;
-      (input.closest('label')||input.parentElement).append(note);
+      (input.closest('label')||input).after(note);
       input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby',id);input.setAttribute('data-field-error','');
       input.focus();
       return true;
@@ -186,7 +186,7 @@
         let q,promoError=null;
         try{q=await ask(true)}catch(error){
           // a refused code must not take the prices away: ask again without it, and show the reason next to the code
-          if(!code)throw error;
+          if(!code||(error.status!==400&&error.status!==422))throw error;
           try{q=await ask(false);promoError=error.message}catch(ignored){throw error}
         }
         if(current!==sequence)return false;

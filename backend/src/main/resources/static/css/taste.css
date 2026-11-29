@@ -359,3 +359,7 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .footer-links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; }
 .footer-links a { display: inline-flex; align-items: center; min-height: 32px; color: var(--muted); }
 .footer-links a:hover { color: var(--ink); }
+.account-link { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.header-link { font-size: 14px; white-space: nowrap; color: var(--muted); }
+.header-link:hover { color: var(--ink); }
+@media (max-width: 720px) { .actions .header-link { display: none; } }

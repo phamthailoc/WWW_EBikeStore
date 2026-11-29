@@ -36,6 +36,19 @@ public class ThemeModelAdvice {
             .orElse(null);
     }
 
+    /** Where the signed-in person's own workspace is ("/admin", "/manager" or "/customer"); null for visitors. The header shows it instead of the sign-in links. */
+    @ModelAttribute("accountHome")
+    public String accountHome() {
+        return homeOf(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    static String homeOf(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated() || authentication instanceof AnonymousAuthenticationToken) return null;
+        boolean admin = authentication.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        boolean manager = authentication.getAuthorities().stream().anyMatch(a -> "ROLE_MANAGER".equals(a.getAuthority()));
+        return admin ? "/admin" : manager ? "/manager" : "/customer";
+    }
+
     private static String normalize(String theme) {
         return "light".equals(theme) || "dark".equals(theme) ? theme : "system";
     }

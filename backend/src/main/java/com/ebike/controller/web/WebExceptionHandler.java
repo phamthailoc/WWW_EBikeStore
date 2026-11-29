@@ -14,6 +14,11 @@ import org.springframework.web.servlet.ModelAndView;
  */
 @ControllerAdvice(assignableTypes = {StorefrontController.class, WorkspaceController.class})
 public class WebExceptionHandler {
+    private final ThemeModelAdvice theme;
+
+    public WebExceptionHandler(ThemeModelAdvice theme) {
+        this.theme = theme;
+    }
 
     @ExceptionHandler(ResponseStatusException.class)
     public ModelAndView handleResponseStatus(ResponseStatusException exception) {
@@ -34,10 +39,13 @@ public class WebExceptionHandler {
         return page(HttpStatus.BAD_REQUEST, "Thiếu tham số \"" + exception.getParameterName() + "\".");
     }
 
-    private static ModelAndView page(HttpStatus status, String message) {
+    private ModelAndView page(HttpStatus status, String message) {
         boolean notFound = status == HttpStatus.NOT_FOUND;
         ModelAndView view = new ModelAndView("store/error");
         view.setStatus(status);
+        // the model attributes of ThemeModelAdvice are not added to an exception page: add them here (the saved theme, the account link)
+        view.addObject("userTheme", theme.userTheme());
+        view.addObject("accountHome", theme.accountHome());
         view.addObject("errorStatus", status.value());
         view.addObject("errorTitle", notFound ? "Không tìm thấy trang" : status.is4xxClientError() ? "Yêu cầu không hợp lệ" : "Có lỗi xảy ra");
         view.addObject("errorMessage", message != null ? message
