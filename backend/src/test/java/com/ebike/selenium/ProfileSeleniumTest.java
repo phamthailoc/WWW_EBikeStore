@@ -26,9 +26,10 @@ class ProfileSeleniumTest extends StorefrontSeleniumTest {
     }
 
     private void changePassword(String current, String next, String confirm) {
-        fill("currentPassword", current);
-        fill("newPassword", next);
-        fill("confirmPassword", confirm);
+        // the page also holds a hidden "currentPassword" in the profile form (needed to change the e-mail): stay inside the password form
+        fill("#passwordForm", "currentPassword", current);
+        fill("#passwordForm", "newPassword", next);
+        fill("#passwordForm", "confirmPassword", confirm);
         click(By.cssSelector("#passwordForm button[type='submit']"));
     }
 

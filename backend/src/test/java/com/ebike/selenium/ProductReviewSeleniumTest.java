@@ -37,6 +37,7 @@ class ProductReviewSeleniumTest extends StorefrontSeleniumTest {
         long id = findOrder(orderNumber).path("id").asLong();
         for (String status : new String[] {"CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"}) {
             if (status.equals("SHIPPED")) enterUnits(manager, id);
+            if (status.equals("DELIVERED")) confirmPayment(manager, id);
             call(manager, "PATCH", "/api/v1/orders/" + id + "/status", Map.of("status", status));
         }
 
