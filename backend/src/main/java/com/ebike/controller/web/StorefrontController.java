@@ -70,7 +70,17 @@ public class StorefrontController {
         else if ("price-desc".equals(sort)) { sortBy = "price"; sortDir = "desc"; }
         else if ("name-asc".equals(sort)) { sortBy = "name"; sortDir = "asc"; }
         else if ("newest".equals(sort)) { sortBy = "newest"; sortDir = "desc"; }
-        var all = products.getProducts(q, categoryId, minPrice, maxPrice, brand, vehicleType, batteryType, minRangeKm, maxRangeKm, inStock, sortBy, sortDir);
+        // an unknown vehicle or battery type in the address is a filter that matches nothing: the catalogue page stays, with a note
+        java.util.List<com.ebike.dto.product.response.ProductSummaryDto> all;
+        String filterError = null;
+        try {
+            all = products.getProducts(q, categoryId, minPrice, maxPrice, brand, vehicleType, batteryType, minRangeKm, maxRangeKm, inStock, sortBy, sortDir);
+        } catch (org.springframework.web.server.ResponseStatusException exception) {
+            if (exception.getStatusCode().value() != 400) throw exception;
+            all = java.util.List.of();
+            filterError = exception.getReason();
+        }
+        model.addAttribute("filterError", filterError);
         int pageSize = 9;
         int pageCount = Math.max(1, (int) Math.ceil(all.size() / (double) pageSize));
         int safePage = Math.min(Math.max(page, 1), pageCount);
@@ -110,6 +120,9 @@ public class StorefrontController {
         var product = products.getProductBySlug(slug);
         model.addAttribute("product", product);
         model.addAttribute("related", products.getRelatedProducts(slug, 4));
+        var spec = product == null ? null : product.specification();
+        model.addAttribute("specSpeed", spec == null ? null : plain(spec.maxSpeedKmh()));
+        model.addAttribute("specRange", spec == null ? null : plain(spec.maxRangeKm()));
         // V22: "Notify me" is for visitors (who are sent to sign in) and customers; staff accounts do not get the button.
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         boolean visitor = authentication == null || !authentication.isAuthenticated()
@@ -125,6 +138,14 @@ public class StorefrontController {
         model.addAttribute("testRideDays", testRideDays);
         model.addAttribute("testRideToday", LocalDate.now(clock).toString()); // the first day of the dialog's list, in the showroom's zone
         return "store/detail";
+    }
+
+    /** A DECIMAL column ("35.00") as people write it: 35, or 12,5 - never with trailing zeros. */
+    static String plain(java.math.BigDecimal value) {
+        if (value == null) return null;
+        var format = java.text.NumberFormat.getNumberInstance(java.util.Locale.forLanguageTag("vi-VN"));
+        format.setMaximumFractionDigits(2);
+        return format.format(value);
     }
 
     @GetMapping({"/login", "/auth"})

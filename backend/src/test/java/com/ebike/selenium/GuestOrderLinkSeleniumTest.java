@@ -65,13 +65,13 @@ class GuestOrderLinkSeleniumTest extends StorefrontSeleniumTest {
         driver.get(baseUrl + "/customer/orders");
         WebElement link = wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("link-guest-orders")));
         click(link);
-        wait.until(ExpectedConditions.alertIsPresent()).accept();
+        wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-ok]"))).click();
 
         // Without SMTP the OTP cannot be sent; the page must say so instead of linking anything.
         // With SMTP configured a code prompt appears instead, which this test cannot read.
         String message = wait.until(d -> {
-            if (ExpectedConditions.alertIsPresent().apply(d) != null) {
-                d.switchTo().alert().dismiss();
+            if (!d.findElements(By.cssSelector("dialog.kinetic-dialog[open]")).isEmpty()) {
+                d.findElement(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-cancel]")).click();
                 return "otp-prompt";
             }
             WebElement notice = d.findElement(By.id("notice"));

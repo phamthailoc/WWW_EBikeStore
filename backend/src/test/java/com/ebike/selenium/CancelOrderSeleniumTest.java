@@ -10,7 +10,6 @@ import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
-import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -70,7 +69,7 @@ class CancelOrderSeleniumTest extends StorefrontSeleniumTest {
 
         driver.get(baseUrl + "/customer/orders");
         click(orderRow(orderNumber).findElement(CANCEL_BUTTON));
-        wait.until(ExpectedConditions.alertIsPresent()).dismiss();
+        wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-cancel]"))).click();
 
         assertEquals("PENDING", findOrder(orderNumber).path("status").asText());
     }
@@ -83,8 +82,9 @@ class CancelOrderSeleniumTest extends StorefrontSeleniumTest {
         click(orderRow(orderNumber).findElement(CANCEL_BUTTON));
         answerPrompt("   ");
 
-        assertEquals("Vui lòng nhập lý do hủy đơn hàng.", notice());
-        assertTrue(driver.findElement(By.id("notice")).getAttribute("class").contains("error"));
+        // the dialog stays open with its inline error; cancelling it sends nothing
+        assertEquals("Vui lòng nhập lý do hủy đơn hàng.", wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-error]"))).getText());
+        wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-cancel]"))).click();
         assertEquals("PENDING", findOrder(orderNumber).path("status").asText());
     }
 

@@ -124,7 +124,7 @@
         editing = null;
         await load();
       } else if (button.dataset.do === 'delete') {
-        if (!confirm('Xóa đánh giá này?')) return;
+        if (!await window.KineticDialog.confirm('Xóa đánh giá này?', {confirmLabel: 'Xóa', danger: true})) return;
         await api(`/api/v1/reviews/${item.dataset.id}`, 'DELETE');
         await load();
       }

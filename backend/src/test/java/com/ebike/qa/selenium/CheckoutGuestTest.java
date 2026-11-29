@@ -161,7 +161,10 @@ class CheckoutGuestTest extends QaBase {
         ui.jsClick(By.cssSelector("input[name=deliveryMethod][value=STORE_PICKUP]"));
         ui.visible(By.cssSelector(".showroom-option"));
         c.place();
-        assertEquals(Boolean.TRUE, ui.js("return document.querySelector('input[name=pickupShowroomId]').validity.valueMissing;"), "a store must be chosen: the browser blocks the submit");
+        // S-03: the store radios are not `required`, so the page's own message shows next to the store list (the browser no longer blocks the submit)
+        ui.until(d -> ui.exists(By.cssSelector("#error-showroom")));
+        assertEquals("Vui lòng chọn cửa hàng nhận xe.", ui.text(By.cssSelector("#error-showroom")));
+        assertEquals("Vui lòng chọn cửa hàng nhận xe.", ui.text(CheckoutPage.ERROR));
         assertTrue(ui.url().contains("/checkout") && !ui.url().contains("success"));
     }
 

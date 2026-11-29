@@ -26,9 +26,10 @@ class ProfileSeleniumTest extends StorefrontSeleniumTest {
     }
 
     private void changePassword(String current, String next, String confirm) {
-        fill("currentPassword", current);
-        fill("newPassword", next);
-        fill("confirmPassword", confirm);
+        // the page also holds a hidden "currentPassword" in the profile form (needed to change the e-mail): stay inside the password form
+        fill("#passwordForm", "currentPassword", current);
+        fill("#passwordForm", "newPassword", next);
+        fill("#passwordForm", "confirmPassword", confirm);
         click(By.cssSelector("#passwordForm button[type='submit']"));
     }
 
@@ -73,7 +74,7 @@ class ProfileSeleniumTest extends StorefrontSeleniumTest {
 
         openProfile();
         click(By.cssSelector("#addressList [data-do='delete']"));
-        driver.switchTo().alert().accept();
+        wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-ok]"))).click();
         wait.until(d -> d.findElement(By.id("addressList")).getText().contains("chưa lưu"));
     }
 

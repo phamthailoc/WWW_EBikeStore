@@ -78,8 +78,8 @@
     </section>`);
     host.querySelector('#deleteForm').addEventListener('submit', async event => {
       event.preventDefault();
-      if (!confirm('Xóa vĩnh viễn tài khoản của bạn?')) return;
-      const form = event.currentTarget;
+      const form = event.currentTarget; // read before the await: currentTarget is null once the handler has yielded
+      if (!await window.KineticDialog.confirm('Xóa vĩnh viễn tài khoản của bạn?', {confirmLabel: 'Xóa tài khoản', danger: true})) return;
       try {
         await api('/api/v1/auth/account', 'DELETE', Object.fromEntries(new FormData(form)));
         location.href = '/';
@@ -170,7 +170,7 @@
     const address = addresses.find(a => a.id === id);
     try {
       if (button.dataset.do === 'delete') {
-        if (!confirm('Xóa địa chỉ này?')) return;
+        if (!await window.KineticDialog.confirm('Xóa địa chỉ này?', {confirmLabel: 'Xóa', danger: true})) return;
         await api(`/api/v1/users/${userId}/addresses/${id}`, 'DELETE');
         if (editingId === id) resetAddressForm();
         await loadAddresses();

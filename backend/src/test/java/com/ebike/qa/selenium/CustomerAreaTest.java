@@ -78,7 +78,8 @@ class CustomerAreaTest extends QaBase {
         WebElement row = w.waitRow(o.get("orderNumber").asText());
         ui.click(w.button(row, "cancel-order"));
         ui.answerPrompt("   ");
-        w.waitNotice("Vui lòng nhập lý do hủy đơn hàng.");
+        assertEquals("Vui lòng nhập lý do hủy đơn hàng.", ui.dialogError()); // the dialog stays open with its inline error
+        ui.dismissAlert();
         assertEquals("Chờ xử lý", w.cell(w.rowWith(o.get("orderNumber").asText()), "status"));
         // dismissing the prompt does nothing either
         ui.click(w.button(w.rowWith(o.get("orderNumber").asText()), "cancel-order"));

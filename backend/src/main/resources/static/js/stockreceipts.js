@@ -235,7 +235,7 @@
 
     const isDirty = () => form.elements.supplier.value.trim() !== '' || form.elements.note.value.trim() !== ''
       || [...tbody.querySelectorAll('[data-qty]')].some(input => input.value !== '');
-    const requestClose = () => { if (busy) return; if (!isDirty() || confirm('Bỏ phiếu đang nhập? Những gì đã điền sẽ mất.')) dialog.close(); };
+    const requestClose = async () => { if (busy) return; if (!isDirty() || await window.KineticDialog.confirm('Bỏ phiếu đang nhập? Những gì đã điền sẽ mất.', {confirmLabel: 'Bỏ phiếu', cancelLabel: 'Tiếp tục nhập', danger: true})) dialog.close(); };
 
     dialog.addEventListener('change', event => {
       if (event.target.matches('[data-product]')) fillColours(event.target.closest('tr'));

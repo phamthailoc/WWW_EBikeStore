@@ -92,6 +92,7 @@ class OrderUnitsSeleniumTest extends StorefrontSeleniumTest {
         status(manager, orderId, "CONFIRMED");
         status(manager, orderId, "PROCESSING");
         status(manager, orderId, "READY_FOR_PICKUP"); // waiting at the store needs no numbers yet
+        confirmPayment(manager, orderId); // paid, so that the refusals below are about the numbers and nothing else
         IllegalStateException refused = assertThrows(IllegalStateException.class, () -> status(manager, orderId, "DELIVERED"));
         assertTrue(refused.getMessage().contains(REQUIRED), refused.getMessage());
         assertThrows(IllegalStateException.class,

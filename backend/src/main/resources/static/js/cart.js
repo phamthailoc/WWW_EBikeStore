@@ -4,7 +4,15 @@
   const ENDPOINT = '/api/v1/cart';
   let current = [];
   const key = item => `${item.id}:${item.variantId || ''}`;
-  const money = value => `${new Intl.NumberFormat('vi-VN').format(Number(value) || 0)} ₫`;
+  // THE price format of the whole site (storefront and workspace): vi-VN grouping, no decimals, e.g. "16.800.000 ₫".
+  const money = value => `${new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 0}).format(Number(value) || 0)} ₫`;
+  // Vietnamese names of the product enums, shared by every page that shows them.
+  const VEHICLE_TYPES = {E_SCOOTER: 'Xe tay ga điện', E_MOTORBIKE: 'Xe máy điện', E_BIKE: 'Xe đạp điện', BATTERY: 'Pin', ACCESSORY: 'Phụ kiện'};
+  const BATTERY_TYPES = {LEAD_ACID: 'Ắc quy chì', LITHIUM_ION: 'Pin lithium-ion', LFP: 'Pin LFP'};
+  const vehicleTypeText = value => VEHICLE_TYPES[value] || value || '-';
+  const batteryTypeText = value => BATTERY_TYPES[value] || value || '-';
+  // a number from a DECIMAL column ("35.00") without trailing zeros: 35, 12,5
+  const plainNumber = value => value == null || value === '' ? '-' : new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 2}).format(Number(value));
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const safeImage = value => typeof value === 'string' && /^(\/[^/]|https?:\/\/)/.test(value) ? value : '/images/hero-fallback.svg';
   const normalize = items => Array.isArray(items) ? items.filter(i => i && Number.isInteger(Number(i.id)) && Number(i.id) > 0).slice(0, 20).map(i => ({...i, id:Number(i.id), variantId:i.variantId ? Number(i.variantId) : null, quantity:Math.max(1, Math.min(10, Math.trunc(Number(i.quantity) || 1)))})) : [];
@@ -115,7 +123,7 @@
     });
     updateHeader();
   }
-  window.KineticCart = {read, write, add, key, limit, money, escape, safeImage, request, refresh, ready, reload, idle: () => pending === 0};
+  window.KineticCart = {read, write, add, key, limit, money, VEHICLE_TYPES, BATTERY_TYPES, vehicleTypeText, batteryTypeText, plainNumber, escape, safeImage, request, refresh, ready, reload, idle: () => pending === 0};
   window.addEventListener('kinetic:cart', updateHeader);
   // another tab of the same session may have changed the cart
   window.addEventListener('focus', () => { reload().catch(() => {}); });

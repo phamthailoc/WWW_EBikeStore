@@ -102,7 +102,7 @@
       const image = images[index];
       try {
         if (button.dataset.do === 'delete') {
-          if (!confirm('Xóa ảnh này?')) return;
+          if (!await window.KineticDialog.confirm('Xóa ảnh này?', {confirmLabel: 'Xóa', danger: true})) return;
           await call(`${BASE}/${image.id}`, {method: 'DELETE'});
         } else if (button.dataset.do === 'primary') {
           await call(`${BASE}/${image.id}`, {method: 'PUT', body: form({primaryImage: true})});

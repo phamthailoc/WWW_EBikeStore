@@ -7,9 +7,9 @@
   const API = '/api/v1/admin/catalog';
   const $ = selector => document.querySelector(selector);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const money = value => value == null ? '-' : new Intl.NumberFormat('vi-VN').format(Number(value)) + ' ₫';
-  const VEHICLE = {E_SCOOTER: 'Xe máy điện', E_BIKE: 'Xe đạp điện', E_MOTORBIKE: 'Mô tô điện', BATTERY: 'Pin', ACCESSORY: 'Phụ kiện'};
-  const BATTERY = {LEAD_ACID: 'Chì - axit', LITHIUM_ION: 'Lithium-ion', LFP: 'LFP'};
+  const money = value => value == null ? '-' : window.KineticCart.money(value);
+  const VEHICLE = window.KineticCart.VEHICLE_TYPES;
+  const BATTERY = window.KineticCart.BATTERY_TYPES;
 
   const notice = $('#notice');
   const loading = $('#loading');
@@ -146,7 +146,7 @@
       } else if (button.dataset.do === 'delete') {
         const name = button.closest('tr').dataset.name;
         const effect = tab === 'products' ? ' Ảnh, các màu, đánh giá, mục yêu thích và lịch sử tồn kho của xe cũng bị xóa.' : '';
-        if (!confirm(`Xóa "${name}"? Thao tác này không thể hoàn tác.${effect}`)) return;
+        if (!await window.KineticDialog.confirm(`Xóa "${name}"? Thao tác này không thể hoàn tác.${effect}`, {confirmLabel: 'Xóa', danger: true})) return;
         await request(`${API}/${tab === 'products' ? 'products' : 'categories'}/${id}`, 'DELETE');
         if (tab === 'categories') categories = [];
         tell('Đã xóa.');

@@ -21,7 +21,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
-import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.ElementClickInterceptedException;
 import org.openqa.selenium.JavascriptExecutor;
@@ -227,7 +226,12 @@ abstract class StorefrontSeleniumTest {
     }
 
     protected void fill(String name, String value) {
-        WebElement field = driver.findElement(By.name(name));
+        fill("", name, value);
+    }
+
+    /** Fills the field called {@code name} inside the element matched by {@code scope} (a page can hold two fields of the same name). */
+    protected void fill(String scope, String name, String value) {
+        WebElement field = driver.findElement(By.cssSelector((scope + " [name='" + name + "']").trim()));
         field.clear();
         field.sendKeys(value);
     }
@@ -292,6 +296,13 @@ abstract class StorefrontSeleniumTest {
         call(manager, "PUT", "/api/v1/manager/orders/" + orderId + "/units", Map.of("units", units));
     }
 
+    /** An unpaid order cannot be delivered (decision D2): the manager confirms the payment first, as the shop does when the money is collected. */
+    protected static void confirmPayment(HttpClient manager, long orderId) throws Exception {
+        String orderNumber = call(manager, "GET", "/api/v1/orders/" + orderId, null).path("orderNumber").asText();
+        JsonNode payments = call(manager, "GET", "/api/v1/manager/payments?search=" + orderNumber, null);
+        call(manager, "PATCH", "/api/v1/manager/payments/" + payments.get(0).path("id").asLong() + "/confirm", Map.of());
+    }
+
     protected static JsonNode call(HttpClient client, String method, String path, Object body) throws Exception {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(baseUrl + path))
             .timeout(Duration.ofSeconds(20))
@@ -344,9 +355,8 @@ abstract class StorefrontSeleniumTest {
     }
 
     protected void answerPrompt(String reason) {
-        Alert prompt = wait.until(ExpectedConditions.alertIsPresent());
-        prompt.sendKeys(reason);
-        prompt.accept();
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-input]"))).sendKeys(reason);
+        driver.findElement(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-ok]")).click();
     }
 
     protected String notice() {

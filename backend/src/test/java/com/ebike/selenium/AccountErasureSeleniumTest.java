@@ -51,7 +51,7 @@ class AccountErasureSeleniumTest extends StorefrontSeleniumTest {
         // A delivered order, which also lets the customer review the bike.
         long orderId = placePickupOrder(customer);
         for (String status : List.of("CONFIRMED", "PROCESSING", "READY_FOR_PICKUP", "DELIVERED")) {
-            if (status.equals("DELIVERED")) enterUnits(manager, orderId);
+            if (status.equals("DELIVERED")) { enterUnits(manager, orderId); confirmPayment(manager, orderId); }
             call(manager, "PATCH", "/api/v1/orders/" + orderId + "/status", Map.of("status", status));
         }
         int reviewsBefore = reviewCount();
@@ -66,14 +66,14 @@ class AccountErasureSeleniumTest extends StorefrontSeleniumTest {
         form.findElement(By.name("password")).sendKeys(PASSWORD);
         form.findElement(By.name("confirmEmail")).sendKeys("nguoi.khac@example.com");
         click(form.findElement(By.cssSelector("button[type=submit]")));
-        wait.until(ExpectedConditions.alertIsPresent()).accept();
+        wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-ok]"))).click();
         assertTrue(notice().contains("Email xác nhận không khớp"), "a wrong email is refused");
 
         WebElement email = form.findElement(By.name("confirmEmail"));
         email.clear();
         email.sendKeys(customer.email());
         click(form.findElement(By.cssSelector("button[type=submit]")));
-        wait.until(ExpectedConditions.alertIsPresent()).accept();
+        wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-ok]"))).click();
         wait.until(d -> d.getCurrentUrl().equals(baseUrl + "/"));
 
         // Signed out everywhere, cannot sign in again.
