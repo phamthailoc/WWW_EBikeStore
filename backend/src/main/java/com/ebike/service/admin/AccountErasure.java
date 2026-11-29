@@ -31,6 +31,8 @@ import org.springframework.web.server.ResponseStatusException;
  * {@code deleted_<id>...} so the person can register again with the same ones. The shop's own note on a warranty request (staff_note) is
  * kept as part of the repair record, so staff must not write a customer's phone number or address in it. The name, phone and address printed on
  * past orders are part of the sales record and stay as they are; the email typed at checkout stays on the order too, but a receipt or warranty card of an erased account never prints an email.
+ *
+ * <p>The sign-in history (IP address and browser of each login) is deleted when the collection is cleared (orphan removal deletes the rows at flush). The audit row that records the erasure request itself keeps the IP address of the request as proof that the owner asked for it.
  */
 @Component
 public class AccountErasure {
@@ -113,6 +115,8 @@ public class AccountErasure {
         // (an application still open blocks the erasure above, so none is waiting for a decision)
         installments.clearPersonalDataOf(id, now);
         reviews.removeReviewsOf(id);
+        // the sign-in history keeps the IP address and browser string of each login, which identify the person
+        user.getAuthenticationLogs().clear();
 
         user.setUsername("deleted_" + id);
         user.setEmail("deleted_" + id + "@deleted.invalid");

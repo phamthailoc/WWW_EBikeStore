@@ -114,16 +114,16 @@ class OrderServiceCustomerTest extends OrderServiceTestBase {
     @Test
     void anotherCustomerAndGuestOrdersAreForbidden() {
         order(10, OrderStatus.PENDING, alice);
-        assertStatus(HttpStatus.FORBIDDEN, () -> service.requestCancellation(10L, new OrderCancellationRequest("x", null), bobAuth));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.requestCancellation(10L, new OrderCancellationRequest("x", null), bobAuth));
         order(11, OrderStatus.PENDING, null);
-        assertStatus(HttpStatus.FORBIDDEN, () -> service.requestCancellation(11L, new OrderCancellationRequest("x", null), aliceAuth));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.requestCancellation(11L, new OrderCancellationRequest("x", null), aliceAuth));
         assertThat(accessory.getStockQuantity()).isEqualTo(10);
     }
 
     @Test
     void staffCannotUseTheCustomerCancelEndpointOnSomeoneElsesOrder() {
         order(10, OrderStatus.PENDING, alice);
-        assertStatus(HttpStatus.FORBIDDEN, () -> service.requestCancellation(10L, new OrderCancellationRequest("x", null), staffAuth));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.requestCancellation(10L, new OrderCancellationRequest("x", null), staffAuth));
     }
 
     @Test
@@ -223,13 +223,13 @@ class OrderServiceCustomerTest extends OrderServiceTestBase {
         order(10, OrderStatus.PENDING, alice);
         assertThat(service.getOrderById(10L, aliceAuth).id()).isEqualTo(10L);
         assertThat(service.getOrderById(10L, staffAuth).id()).isEqualTo(10L);
-        assertStatus(HttpStatus.FORBIDDEN, () -> service.getOrderById(10L, bobAuth));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.getOrderById(10L, bobAuth));
     }
 
     @Test
     void aGuestOrderCanNotBeReadByAnyCustomerAccountButStaffCan() {
         order(11, OrderStatus.PENDING, null);
-        assertStatus(HttpStatus.FORBIDDEN, () -> service.getOrderById(11L, aliceAuth));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.getOrderById(11L, aliceAuth));
         assertThat(service.getOrderById(11L, staffAuth).id()).isEqualTo(11L);
     }
 

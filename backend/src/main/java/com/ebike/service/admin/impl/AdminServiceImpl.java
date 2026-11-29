@@ -587,7 +587,7 @@ public class AdminServiceImpl implements AdminService {
 
     private boolean isActiveAdmin(User user) {
         return Boolean.TRUE.equals(user.getActive())
-            && user.getRoles().stream().anyMatch(role -> "ADMIN".equals(role.getName()) || "SUPER_ADMIN".equals(role.getName()));
+            && com.ebike.security.AdminAccounts.hasAdminRole(user);
     }
 
     private String normalizeRole(String role) {

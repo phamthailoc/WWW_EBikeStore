@@ -127,29 +127,72 @@ class UserProfileServiceTest {
      * Expected: 403/404 for an admin's record. Actual: returns username and email of the admin.
      */
     @Test
-    @Tag("bug")
-    void bug_managerWithUserViewCanReadAnAdminAccount() {
+    void regression_managerWithUserViewCannotReadAnAdminAccount() {
         Authentication mgr = Fx.auth("mgr", PermissionConstants.UserManagement.USER_VIEW);
         assertThatThrownBy(() -> service.getUser(1L, mgr)).isInstanceOf(ResponseStatusException.class);
     }
 
     /** A read-only permission (user:view) must not allow writing another person's address book. */
     @Test
-    @Tag("bug")
-    void bug_userViewAloneAllowsCreatingAddressForAnotherUser() {
+    void regression_userViewAloneCannotCreateAddressForAnotherUser() {
         Authentication viewer = Fx.auth("mgr", PermissionConstants.UserManagement.USER_VIEW);
         assertThatThrownBy(() -> service.createAddress(6L, addr("123 Nguyen Trai, P1", "Hà Nội", false), viewer))
             .satisfies(t -> assertStatus(t, HttpStatus.FORBIDDEN));
     }
 
     @Test
-    @Tag("bug")
-    void bug_userViewAloneAllowsDeletingAnotherUsersAddress() {
+    void regression_userViewAloneCannotDeleteAnotherUsersAddress() {
         Authentication viewer = Fx.auth("mgr", PermissionConstants.UserManagement.USER_VIEW);
         when(addresses.findByIdAndUserId(9L, 6L)).thenReturn(Optional.of(saved(9L, other, false)));
         assertThatThrownBy(() -> service.deleteAddress(6L, 9L, viewer)).satisfies(t -> assertStatus(t, HttpStatus.FORBIDDEN));
     }
 
+
+    @Test
+    void managerWithUserViewGets404ForAnAdminAccount() {
+        Authentication mgr = Fx.auth("mgr", PermissionConstants.UserManagement.USER_VIEW);
+        assertThatThrownBy(() -> service.getUser(1L, mgr)).satisfies(t -> assertStatus(t, HttpStatus.NOT_FOUND));
+    }
+
+    @Test
+    void administratorCanReadAnAdminAccountAndACustomer() {
+        Authentication adm = Fx.auth("root", "ROLE_ADMIN", PermissionConstants.UserManagement.USER_VIEW);
+        assertThat(service.getUser(1L, adm).username()).isEqualTo("root");
+        assertThat(service.getUser(6L, adm).username()).isEqualTo("bob");
+    }
+
+    @Test
+    void managerWritingToAnyoneElsesIdGets403EvenForAnAdminTarget() {
+        Authentication mgr = Fx.auth("mgr", PermissionConstants.UserManagement.USER_VIEW, PermissionConstants.UserManagement.USER_MANAGE);
+        assertThatThrownBy(() -> service.createAddress(1L, addr("123 Nguyen Trai, P1", "Hà Nội", false), mgr)).satisfies(t -> assertStatus(t, HttpStatus.FORBIDDEN));
+    }
+
+    @Test
+    void managerWithViewAndManageCannotWriteAnotherCustomersPreferencesOrAddresses() {
+        Authentication mgr = Fx.auth("mgr", PermissionConstants.UserManagement.USER_VIEW, PermissionConstants.UserManagement.USER_MANAGE);
+        when(addresses.findByIdAndUserId(9L, 6L)).thenReturn(Optional.of(saved(9L, other, false)));
+        assertThatThrownBy(() -> service.upsertPreferences(6L, new UserPreferenceRequest("dark", false), mgr)).satisfies(t -> assertStatus(t, HttpStatus.FORBIDDEN));
+        assertThatThrownBy(() -> service.createAddress(6L, addr("123 Nguyen Trai, P1", "Hà Nội", false), mgr)).satisfies(t -> assertStatus(t, HttpStatus.FORBIDDEN));
+        assertThatThrownBy(() -> service.updateAddress(6L, 9L, addr("123 Nguyen Trai, P1", "Hà Nội", false), mgr)).satisfies(t -> assertStatus(t, HttpStatus.FORBIDDEN));
+        assertThatThrownBy(() -> service.deleteAddress(6L, 9L, mgr)).satisfies(t -> assertStatus(t, HttpStatus.FORBIDDEN));
+        verify(prefs, never()).save(any());
+        verify(addresses, never()).save(any());
+        verify(addresses, never()).deleteByIdAndUserId(any(), any());
+    }
+
+    @Test
+    void administratorMayWriteAnotherCustomersPreferencesAndAddresses() {
+        Authentication adm = Fx.auth("root", "ROLE_ADMIN", PermissionConstants.UserManagement.USER_MANAGE);
+        assertThat(service.upsertPreferences(6L, new UserPreferenceRequest("dark", false), adm).theme()).isEqualTo("dark");
+        assertThat(service.createAddress(6L, addr("123 Nguyen Trai, P1", "Hà Nội", false), adm).userId()).isEqualTo(6L);
+    }
+
+    @Test
+    void staffMayStillWriteTheirOwnAddressesAndPreferences() {
+        Authentication staff = Fx.auth("tien", PermissionConstants.UserManagement.USER_VIEW, PermissionConstants.UserManagement.USER_MANAGE);
+        assertThat(service.upsertPreferences(5L, new UserPreferenceRequest("dark", true), staff).theme()).isEqualTo("dark");
+        assertThat(service.createAddress(5L, addr("123 Nguyen Trai, P1", "Hà Nội", false), staff).userId()).isEqualTo(5L);
+    }
     @Test
     void unknownUserId_is404_nullIsBadRequest() {
         Authentication mgr = Fx.auth("mgr", PermissionConstants.UserManagement.USER_MANAGE);

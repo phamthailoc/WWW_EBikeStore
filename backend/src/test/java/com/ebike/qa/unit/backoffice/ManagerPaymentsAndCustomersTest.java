@@ -426,8 +426,7 @@ class ManagerPaymentsAndCustomersTest extends ManagerBase {
 
     /** A manager only has USER_VIEW for customer data. An account that also holds a staff role is not a customer record. */
     @Test
-    @Tag("bug")
-    void bug_customers_accountWithAdminAndCustomerRoleIsShownToManagers() {
+    void regression_customers_accountWithAdminAndCustomerRoleIsHiddenFromManagers() {
         User both = customer(7, "dual", "dual@x.com", "D", "U", "CUSTOMER", "ADMIN");
         when(users.findAll()).thenReturn(List.of(both));
         when(orders.findAll()).thenReturn(List.of());

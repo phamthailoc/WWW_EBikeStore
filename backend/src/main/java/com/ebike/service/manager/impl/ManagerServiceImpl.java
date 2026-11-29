@@ -603,7 +603,9 @@ public class ManagerServiceImpl implements ManagerService {
     }
 
     private boolean isCustomer(User user) {
-        return user.getRoles().stream().map(Role::getName).anyMatch(ROLE_CUSTOMER::equals);
+        // a customer record: holds CUSTOMER and no administrator role (an account that is also an ADMIN or SUPER_ADMIN is not shown to managers)
+        return user.getRoles().stream().map(Role::getName).anyMatch(ROLE_CUSTOMER::equals)
+            && !com.ebike.security.AdminAccounts.hasAdminRole(user);
     }
 
     private boolean matchesCustomerSearch(User user, String rawSearch) {

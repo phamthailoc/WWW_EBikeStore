@@ -93,7 +93,7 @@ public class VnPayServiceImpl implements VnPayService {
                 && order.getUser() != null
                 && (username == null || !username.equals(order.getUser().getUsername()))
         ) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn chỉ thanh toán được đơn hàng của mình.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng.");
         }
         if (order.getStatus() == OrderStatus.CANCELLED) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Đơn hàng đã bị hủy nên không thanh toán được.");

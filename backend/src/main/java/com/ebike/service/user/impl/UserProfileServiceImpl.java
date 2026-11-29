@@ -1,6 +1,7 @@
 package com.ebike.service.user.impl;
 
 import com.ebike.model.entity.auth.User;
+import com.ebike.security.AdminAccounts;
 import com.ebike.repository.auth.UserRepository;
 import com.ebike.common.constants.PermissionConstants;
 import com.ebike.model.entity.user.AddressType;
@@ -43,14 +44,14 @@ public class UserProfileServiceImpl implements UserProfileService {
     @Override
     @Transactional(readOnly = true)
     public UserBasicResponse getUser(Long userId, Authentication authentication) {
-        assertCanAccessUser(userId, authentication);
+        assertCanAccessUser(userId, authentication, false);
         return toUserBasicResponse(getUserOrThrow(userId));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<UserAddressResponse> getAddresses(Long userId, Authentication authentication) {
-        assertCanAccessUser(userId, authentication);
+        assertCanAccessUser(userId, authentication, false);
         validateUser(userId);
         return userAddressRepository.findByUserId(userId).stream()
             .sorted(Comparator.comparing(UserAddress::getId))
@@ -61,7 +62,7 @@ public class UserProfileServiceImpl implements UserProfileService {
     @Override
     @Transactional
     public UserAddressResponse createAddress(Long userId, UserAddressRequest request, Authentication authentication) {
-        assertCanAccessUser(userId, authentication);
+        assertCanAccessUser(userId, authentication, true);
         User user = getUserOrThrow(userId);
         validateAddress(request);
         if (userAddressRepository.findByUserId(userId).size() >= MAX_ADDRESSES) {
@@ -88,7 +89,7 @@ public class UserProfileServiceImpl implements UserProfileService {
     @Override
     @Transactional
     public UserAddressResponse updateAddress(Long userId, Long addressId, UserAddressRequest request, Authentication authentication) {
-        assertCanAccessUser(userId, authentication);
+        assertCanAccessUser(userId, authentication, true);
         validateUser(userId);
         UserAddress address = userAddressRepository.findByIdAndUserId(addressId, userId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy địa chỉ."));
@@ -111,7 +112,7 @@ public class UserProfileServiceImpl implements UserProfileService {
     @Override
     @Transactional
     public void deleteAddress(Long userId, Long addressId, Authentication authentication) {
-        assertCanAccessUser(userId, authentication);
+        assertCanAccessUser(userId, authentication, true);
         validateUser(userId);
         userAddressRepository.findByIdAndUserId(addressId, userId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy địa chỉ."));
@@ -163,7 +164,7 @@ public class UserProfileServiceImpl implements UserProfileService {
     @Override
     @Transactional(readOnly = true)
     public UserPreferenceResponse getPreferences(Long userId, Authentication authentication) {
-        assertCanAccessUser(userId, authentication);
+        assertCanAccessUser(userId, authentication, false);
         validateUser(userId);
         UserPreference preference = userPreferenceRepository.findByUserId(userId).orElse(null);
         return preference == null
@@ -174,7 +175,7 @@ public class UserProfileServiceImpl implements UserProfileService {
     @Override
     @Transactional
     public UserPreferenceResponse upsertPreferences(Long userId, UserPreferenceRequest request, Authentication authentication) {
-        assertCanAccessUser(userId, authentication);
+        assertCanAccessUser(userId, authentication, true);
         User user = getUserOrThrow(userId);
 
         UserPreference preference = userPreferenceRepository.findByUserId(userId)
@@ -210,31 +211,43 @@ public class UserProfileServiceImpl implements UserProfileService {
         getUserOrThrow(userId);
     }
 
-    private void assertCanAccessUser(Long userId, Authentication authentication) {
-        if (isBackOffice(authentication)) {
-            return;
-        }
-        User currentUser = getAuthenticatedUser(authentication);
-        if (!currentUser.getId().equals(userId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn chỉ xem được thông tin của chính mình.");
-        }
-    }
-
-    private User getAuthenticatedUser(Authentication authentication) {
+    /**
+     * The owner may always read and change their own data. Another person's data can be read with user:view (or user:manage) and changed
+     * only by an administrator; the account of an administrator is hidden (404) from anyone who is not an administrator themselves.
+     */
+    private void assertCanAccessUser(Long userId, Authentication authentication, boolean write) {
         if (authentication == null || authentication.getName() == null || authentication.getName().isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Bạn cần đăng nhập.");
         }
-        return userRepository.findByUsername(authentication.getName())
+        User caller = userRepository.findByUsername(authentication.getName())
             .or(() -> userRepository.findByEmail(authentication.getName()))
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Không tìm thấy tài khoản đang đăng nhập."));
+            .orElse(null);
+        boolean canRead = hasAuthority(authentication, PermissionConstants.UserManagement.USER_MANAGE)
+            || hasAuthority(authentication, PermissionConstants.UserManagement.USER_VIEW);
+        boolean administrator = AdminAccounts.isAdministrator(authentication);
+        if (caller != null && caller.getId() != null && caller.getId().equals(userId)) {
+            return;
+        }
+        if (caller == null && !canRead && !administrator) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Không tìm thấy tài khoản đang đăng nhập.");
+        }
+        if (!canRead && !administrator) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn chỉ xem được thông tin của chính mình.");
+        }
+        if (write && !administrator) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn chỉ sửa được địa chỉ và cài đặt của chính mình.");
+        }
+        if (userId != null && !administrator) {
+            userRepository.findById(userId).ifPresent(target -> {
+                if (AdminAccounts.hasAdminRole(target)) {
+                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng.");
+                }
+            });
+        }
     }
 
-    private boolean isBackOffice(Authentication authentication) {
-        return authentication != null && authentication.getAuthorities().stream()
-            .anyMatch(authority ->
-                PermissionConstants.UserManagement.USER_VIEW.equals(authority.getAuthority())
-                    || PermissionConstants.UserManagement.USER_MANAGE.equals(authority.getAuthority())
-            );
+    private static boolean hasAuthority(Authentication authentication, String name) {
+        return authentication.getAuthorities().stream().anyMatch(a -> name.equals(a.getAuthority()));
     }
 
     private AddressType parseAddressType(String value) {

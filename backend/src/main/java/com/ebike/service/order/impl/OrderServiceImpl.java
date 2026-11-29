@@ -648,7 +648,7 @@ public class OrderServiceImpl implements OrderService {
         User currentUser = getAuthenticatedUser(authentication);
 
         if (order.getUser() == null || !order.getUser().getId().equals(currentUser.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn chỉ hủy được đơn hàng của mình.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng.");
         }
 
         if (order.getStatus() == OrderStatus.CANCELLED) {
@@ -1344,10 +1344,10 @@ public class OrderServiceImpl implements OrderService {
         }
         User currentUser = getAuthenticatedUser(authentication);
         if (order.getUser() == null) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Đơn của khách vãng lai chỉ xem được từ trang thanh toán hoặc trang kết quả thanh toán.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng.");
         }
         if (!order.getUser().getId().equals(currentUser.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn chỉ xem được đơn hàng của mình.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng.");
         }
     }
 
