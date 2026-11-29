@@ -46,8 +46,8 @@ public class ChatbotService {
     /** Words too common to say what a question is about: they never make a FAQ match on their own (accent-folded). */
     private static final Set<String> GENERIC_FAQ_WORDS = Set.of(
         "thoi", "thời", "gian", "bao", "bảo", "lau", "lâu", "gi", "gì", "mau", "mẫu", "gia", "giá", "nhieu", "nhiêu", "xe", "ban", "bán",
-        "di", "đi", "so", "số", "ho", "hộ", "nhu", "như", "cau", "cầu", "nen", "nên", "chon", "chọn", "tam", "tầm", "loi", "lỗi",
-        "thong", "thông", "tin", "dang", "đang", "co", "có", "km", "tien", "tiền", "cua", "của", "cửa", "đường", "nha", "nhà", "mua", "hang", "hàng", "trả", "tra", "quan", "sách", "sach");
+        "di", "đi", "so", "số", "ho", "hộ", "nhu", "như", "cau", "cầu", "nen", "nên", "chon", "tam", "tầm", "loi", "lỗi",
+        "thong", "thông", "tin", "dang", "đang", "co", "có", "km", "tien", "tiền", "cua", "của", "cửa", "đường", "nha", "nhà", "mua", "hang", "hàng", "trả", "tra", "quan", "sách", "sach", "lại", "lai", "chi");
     /** The only words a bare "how much?" may contain (accent-folded; a bare "vay" is a loan, only "vậy" counts). */
     private static final Set<String> BARE_PRICE_WORDS = Set.of(
         "gia", "bao", "nhieu", "tien", "bn", "may", "nhe", "a", "ah", "ha", "the", "xe", "oi", "ban", "cho", "minh", "hoi", "la",
@@ -816,7 +816,7 @@ public class ChatbotService {
         );
     }
 
-    /** The storefront's names for the vehicle types (catalog.js). */
+    /** The storefront's names for the vehicle types (as StorefrontController names them). */
     private static String vehicleLabel(VehicleType type) {
         return switch (type) {
             case E_SCOOTER -> "xe tay ga điện";

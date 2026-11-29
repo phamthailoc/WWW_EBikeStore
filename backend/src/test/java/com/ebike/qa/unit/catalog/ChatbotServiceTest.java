@@ -819,4 +819,13 @@ class ChatbotServiceTest {
         bike(2, "Dear", "300000000", VehicleType.E_BIKE, "30", "25");
         assertThat(ask("xe không hơn 30 triệu").recommendations()).extracting(ChatbotRecommendationDto::name).containsExactly("Tiny");
     }
+
+    @Test
+    void chooseTradeBackAndExpenseQuestionsGoWhereTheyBelong() {
+        assertThat(ask("Nên chọn xe nào?").answer()).contains("gợi ý xe theo ngân sách");
+        assertThat(ask("Trả lại xe được không?").answer()).doesNotContain("VNPay");
+        assertThat(ask("Chi phí bảo dưỡng?").answer()).doesNotContain("showroom");
+        assertThat(ask("địa chỉ nhận xe ở đâu").matchedIntent()).isNotEqualTo("fallback");
+        assertThat(ask("đặt hàng cần gì").matchedIntent()).isEqualTo("faq");
+    }
 }
