@@ -46,7 +46,9 @@ public class ThemeModelAdvice {
         if (authentication == null || !authentication.isAuthenticated() || authentication instanceof AnonymousAuthenticationToken) return null;
         boolean admin = authentication.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
         boolean manager = authentication.getAuthorities().stream().anyMatch(a -> "ROLE_MANAGER".equals(a.getAuthority()));
-        return admin ? "/admin" : manager ? "/manager" : "/customer";
+        boolean customer = authentication.getAuthorities().stream().anyMatch(a -> "ROLE_CUSTOMER".equals(a.getAuthority()));
+        // the same order as the sign-in page; a staff role without CUSTOMER would get 403 on /customer, so it goes to the home page
+        return admin ? "/admin" : manager ? "/manager" : customer ? "/customer" : "/";
     }
 
     private static String normalize(String theme) {

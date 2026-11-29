@@ -19,8 +19,8 @@
       dialog.setAttribute('aria-labelledby', id + '-message');
       const field = ask
         ? (o.multiline === false
-          ? `<input id="${id}-input" name="text" data-dialog-input type="text" maxlength="${o.max || 255}" ${o.inputMode ? `inputmode="${esc(o.inputMode)}"` : ''} autocomplete="off" aria-describedby="${id}-error">`
-          : `<textarea id="${id}-input" name="text" data-dialog-input rows="3" maxlength="${o.max || 1000}" aria-describedby="${id}-error"></textarea>`)
+          ? `<input id="${id}-input" name="text" data-dialog-input type="text" maxlength="${o.max || 255}" ${o.inputMode ? `inputmode="${esc(o.inputMode)}"` : ''} autocomplete="off" ${o.required ? 'aria-required="true"' : ''} aria-describedby="${id}-error">`
+          : `<textarea id="${id}-input" name="text" data-dialog-input rows="3" maxlength="${o.max || 1000}" ${o.required ? 'aria-required="true"' : ''} aria-describedby="${id}-error"></textarea>`)
         : '';
       const message = ask
         ? `<label id="${id}-message" for="${id}-input" data-dialog-message>${esc(question)}</label>`

@@ -142,6 +142,7 @@ class WebErrorPagesTest {
         assertEquals("/customer", ThemeModelAdvice.homeOf(customer));
         assertEquals("/manager", ThemeModelAdvice.homeOf(manager));
         assertEquals("/admin", ThemeModelAdvice.homeOf(admin));
+        assertEquals("/", ThemeModelAdvice.homeOf(new org.springframework.security.authentication.TestingAuthenticationToken("o", "x", "ROLE_OPERATOR")));
         assertEquals(null, ThemeModelAdvice.homeOf(null));
         assertEquals(null, ThemeModelAdvice.homeOf(new org.springframework.security.authentication.AnonymousAuthenticationToken("k", "anon", java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ANONYMOUS")))));
     }

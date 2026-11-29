@@ -363,7 +363,7 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .header-link { font-size: 14px; white-space: nowrap; color: var(--muted); }
 .header-link:hover { color: var(--ink); }
 @media (max-width: 720px) { .actions .header-link { display: none; } }
-.button.danger { background: var(--danger); color: #fff; }
+.button.danger { background: #a33123; color: #fff; } /* white on this red is about 7:1 in both themes */
 .kinetic-dialog form { display: grid; gap: 12px; }
 .kinetic-dialog [data-dialog-message] { font-weight: 600; line-height: 1.5; }
 .kinetic-dialog textarea, .kinetic-dialog input[type=text] { width: 100%; }

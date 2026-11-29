@@ -82,8 +82,9 @@ class CancelOrderSeleniumTest extends StorefrontSeleniumTest {
         click(orderRow(orderNumber).findElement(CANCEL_BUTTON));
         answerPrompt("   ");
 
-        assertEquals("Vui lòng nhập lý do hủy đơn hàng.", notice());
-        assertTrue(driver.findElement(By.id("notice")).getAttribute("class").contains("error"));
+        // the dialog stays open with its inline error; cancelling it sends nothing
+        assertEquals("Vui lòng nhập lý do hủy đơn hàng.", wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-error]"))).getText());
+        wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-cancel]"))).click();
         assertEquals("PENDING", findOrder(orderNumber).path("status").asText());
     }
 

@@ -78,8 +78,8 @@
     </section>`);
     host.querySelector('#deleteForm').addEventListener('submit', async event => {
       event.preventDefault();
+      const form = event.currentTarget; // read before the await: currentTarget is null once the handler has yielded
       if (!await window.KineticDialog.confirm('Xóa vĩnh viễn tài khoản của bạn?', {confirmLabel: 'Xóa tài khoản', danger: true})) return;
-      const form = event.currentTarget;
       try {
         await api('/api/v1/auth/account', 'DELETE', Object.fromEntries(new FormData(form)));
         location.href = '/';
