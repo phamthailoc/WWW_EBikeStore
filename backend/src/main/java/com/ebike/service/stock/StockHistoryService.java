@@ -59,7 +59,7 @@ public class StockHistoryService {
             rows = rows.subList(0, size);
         }
         // the balances are the same on every page: only the first page asks for them
-        List<BalanceResponse> balances = beforeId == null ? balancesOf(product) : List.of();
+        List<BalanceResponse> balances = before == Long.MAX_VALUE ? balancesOf(product) : List.of();
         return new HistoryResponse(
             product.getId(), product.getName(), product.getStockQuantity() == null ? 0 : product.getStockQuantity(),
             balances, rows.stream().map(StockHistoryService::toResponse).toList(), hasMore);

@@ -5,8 +5,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * V27: the fixed words printed on the sales receipt, the warranty card and the delivery email, in Vietnamese or English.
- * Anything other than "en" is Vietnamese, the shop's base language. The page templates read them as {@code t['key']}.
+ * V27: the fixed words printed on the sales receipt, the warranty card and the delivery email, in Vietnamese.
+ * The page templates read them as {@code t['key']}.
  */
 public final class DocumentText {
 

@@ -5,9 +5,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /**
- * V23: the words of the test-ride booking that the server writes itself (notifications and emails), in Vietnamese or English.
- * A notification or email uses the language saved in the profile (user_preferences.language); anything other than "en" is
- * Vietnamese, the shop's base language. The words of an API error are chosen by com.ebike.common.i18n.RequestLanguage.
+ * V23: the words of the test-ride booking that the server writes itself (notifications and emails), in Vietnamese.
+ * The shop speaks Vietnamese only.
  */
 public final class TestRideMessages {
 
@@ -27,7 +26,7 @@ public final class TestRideMessages {
     private TestRideMessages() {
     }
 
-    /** The slot as one phrase: "09:00 22/11/2026" in Vietnamese, "22/11/2026 at 09:00" in English. */
+    /** The slot as one phrase: "09:00 22/11/2026". */
     public static String when(LocalDateTime slotStart) {
         return slotStart.format(VI);
     }

@@ -130,7 +130,7 @@ public final class WarrantyRules {
     }
 
     public static boolean isKnownStatus(String status) {
-        return NEXT_STEPS.containsKey(status);
+        return status != null && NEXT_STEPS.containsKey(status);
     }
 
     /** Staying on the same step is allowed (it only changes the staff note); finished claims never move again. */

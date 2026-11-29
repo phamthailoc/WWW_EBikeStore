@@ -396,9 +396,8 @@ class TestRideRulesLogicTest {
 
     // Expected: a null status is "not open", so false (canMove, isKnownStatus and reminderDue all tolerate null).
     // Actual: TestRideRules.java:440 calls OPEN.contains(null) on an immutable Set.of(...) and throws NullPointerException.
-    @Tag("bug")
     @Test
-    void bug_canCustomerCancelWithNullStatusThrowsNpe() {
+    void regression_canCustomerCancelWithNullStatusThrowsNpe() {
         assertThat(TestRideRules.canCustomerCancel(null, SLOT, SLOT.minusDays(2))).isFalse();
     }
 

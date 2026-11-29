@@ -3,9 +3,8 @@ package com.ebike.service.warranty;
 import java.util.Locale;
 
 /**
- * V20: the words of the warranty book that the server writes itself (API errors, notifications, emails), in Vietnamese or English.
- * A notification or email uses the language saved in the profile (user_preferences.language). The words of an API error are chosen by
- * com.ebike.common.i18n.RequestLanguage. Anything other than "en" is Vietnamese, the shop's base language.
+ * V20: the words of the warranty book that the server writes itself (API errors, notifications, emails), in Vietnamese.
+ * The shop speaks Vietnamese only.
  */
 public final class WarrantyMessages {
 

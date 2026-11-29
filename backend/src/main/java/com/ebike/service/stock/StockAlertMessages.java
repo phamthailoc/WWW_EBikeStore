@@ -5,8 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /**
- * V22: the words of the back-in-stock notification and email, in the language the customer chose in the profile
- * (user_preferences.language). Anything other than "en" is Vietnamese, the shop's base language.
+ * V22: the words of the back-in-stock notification and email, in Vietnamese (the shop has no other language).
  */
 public final class StockAlertMessages {
 
