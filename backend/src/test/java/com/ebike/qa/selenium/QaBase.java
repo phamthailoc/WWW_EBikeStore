@@ -103,6 +103,7 @@ public abstract class QaBase {
     /** Puts bikes into the cart through the product page (the way a visitor does). */
     protected void fillCart(String slug, int quantity) {
         com.ebike.qa.selenium.pages.ProductPage page = new com.ebike.qa.selenium.pages.ProductPage(ui).open(slug);
+        page.selectVariantWithStock(quantity);
         if (quantity > 1) page.setQuantity(String.valueOf(quantity));
         page.addToCart();
         page.notice();

@@ -40,6 +40,19 @@ public class ProductPage extends Page {
         ui.until(d -> variants().get(index).getDomAttribute("class").contains("selected"));
     }
 
+    /** Makes sure the selected colour has at least {@code quantity} in stock; the page defaults to the first colour, which may hold only one. */
+    public void selectVariantWithStock(int quantity) {
+        List<WebElement> options = variants();
+        if (options.isEmpty()) return;
+        for (int i = 0; i < options.size(); i++) {
+            String stock = options.get(i).getDomAttribute("data-stock");
+            if (stock != null && Integer.parseInt(stock) >= quantity) {
+                if (!options.get(i).getDomAttribute("class").contains("selected")) pickVariant(i);
+                return;
+            }
+        }
+    }
+
     public String quantity() { return ui.prop(QTY, "value"); }
 
     public void setQuantity(String value) {
