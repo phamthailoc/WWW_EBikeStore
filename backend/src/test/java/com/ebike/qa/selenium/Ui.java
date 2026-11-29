@@ -25,10 +25,11 @@ public class Ui {
 
     public Ui(WebDriver d) {
         this.d = d;
-        this.w = new WebDriverWait(d, Duration.ofSeconds(15), Duration.ofMillis(100));
+        this.w = wait(15);
     }
 
-    public WebDriverWait wait(int seconds) { return new WebDriverWait(d, Duration.ofSeconds(seconds), Duration.ofMillis(100)); }
+    /** A wait that also retries when the page redraws an element it was looking at (StaleElementReferenceException). */
+    public WebDriverWait wait(int seconds) { return (WebDriverWait) new WebDriverWait(d, Duration.ofSeconds(seconds), Duration.ofMillis(100)).ignoring(StaleElementReferenceException.class); }
 
     public void open(String path) { d.get(path.startsWith("http") ? path : QaConfig.baseUrl() + path); }
 
@@ -51,9 +52,12 @@ public class Ui {
     public void scrollTo(WebElement e) { js("arguments[0].scrollIntoView({block:'center',behavior:'instant'});", e); }
 
     public WebElement reveal(By by) {
-        WebElement e = present(by);
-        scrollTo(e);
-        return w.until(ExpectedConditions.visibilityOf(e));
+        // looked up afresh on every poll, so a list that redraws itself cannot leave us holding a stale element
+        return w.until(x -> {
+            WebElement e = x.findElement(by);
+            scrollTo(e);
+            return e.isDisplayed() ? e : null;
+        });
     }
 
     public void click(By by) {
@@ -92,9 +96,9 @@ public class Ui {
 
     public String selectedText(By by) { return new Select(visible(by)).getFirstSelectedOption().getText().trim(); }
 
-    public String text(By by) { return reveal(by).getText().trim(); }
+    public String text(By by) { return w.until(x -> { WebElement e = x.findElement(by); return e.isDisplayed() ? e.getText().trim() : null; }); }
 
-    public String textOf(By by) { return present(by).getDomProperty("textContent").replaceAll("\\s+", " ").trim(); }
+    public String textOf(By by) { return w.until(x -> x.findElement(by).getDomProperty("textContent").replaceAll("\\s+", " ").trim()); }
 
     public String attr(By by, String name) { return present(by).getDomAttribute(name); }
 
