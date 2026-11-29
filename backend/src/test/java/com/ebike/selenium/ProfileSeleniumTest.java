@@ -73,7 +73,7 @@ class ProfileSeleniumTest extends StorefrontSeleniumTest {
 
         openProfile();
         click(By.cssSelector("#addressList [data-do='delete']"));
-        driver.switchTo().alert().accept();
+        wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-ok]"))).click();
         wait.until(d -> d.findElement(By.id("addressList")).getText().contains("chưa lưu"));
     }
 

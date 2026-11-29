@@ -21,7 +21,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
-import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.ElementClickInterceptedException;
 import org.openqa.selenium.JavascriptExecutor;
@@ -344,9 +343,8 @@ abstract class StorefrontSeleniumTest {
     }
 
     protected void answerPrompt(String reason) {
-        Alert prompt = wait.until(ExpectedConditions.alertIsPresent());
-        prompt.sendKeys(reason);
-        prompt.accept();
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-input]"))).sendKeys(reason);
+        driver.findElement(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-ok]")).click();
     }
 
     protected String notice() {

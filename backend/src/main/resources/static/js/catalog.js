@@ -146,7 +146,7 @@
       } else if (button.dataset.do === 'delete') {
         const name = button.closest('tr').dataset.name;
         const effect = tab === 'products' ? ' Ảnh, các màu, đánh giá, mục yêu thích và lịch sử tồn kho của xe cũng bị xóa.' : '';
-        if (!confirm(`Xóa "${name}"? Thao tác này không thể hoàn tác.${effect}`)) return;
+        if (!await window.KineticDialog.confirm(`Xóa "${name}"? Thao tác này không thể hoàn tác.${effect}`, {confirmLabel: 'Xóa', danger: true})) return;
         await request(`${API}/${tab === 'products' ? 'products' : 'categories'}/${id}`, 'DELETE');
         if (tab === 'categories') categories = [];
         tell('Đã xóa.');

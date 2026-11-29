@@ -53,7 +53,7 @@ class ProductReviewSeleniumTest extends StorefrontSeleniumTest {
 
         // Clean up: remove the review so the product page does not keep test data.
         click(mine.findElement(By.cssSelector("[data-do='delete']")));
-        wait.until(ExpectedConditions.alertIsPresent()).accept();
+        wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-ok]"))).click();
         wait.until(d -> d.findElements(By.cssSelector("#reviews li[data-id]")).stream().noneMatch(li -> li.getText().contains(comment)));
     }
 }

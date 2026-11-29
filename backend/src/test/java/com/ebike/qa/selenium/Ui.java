@@ -6,7 +6,6 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.function.Function;
-import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.ElementClickInterceptedException;
 import org.openqa.selenium.JavascriptExecutor;
@@ -113,25 +112,49 @@ public class Ui {
 
     public <T> T until(int seconds, Function<WebDriver, T> f) { return wait(seconds).until(f); }
 
-    // ---- native dialogs ----
-    public Alert alert() { return w.until(ExpectedConditions.alertIsPresent()); }
+    // ---- the site's confirm / ask dialog (static/js/dialog.js; it replaced the native confirm() and prompt()) ----
+    public static final By KINETIC_DIALOG = By.cssSelector("dialog.kinetic-dialog[open]");
 
-    public String acceptAlert() { Alert a = alert(); String t = a.getText(); a.accept(); return t; }
+    /** Waits for the dialog and returns its question. */
+    public String dialogQuestion() {
+        return w.until(x -> {
+            try { WebElement m = x.findElement(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-message]")); return m.isDisplayed() ? m.getText() : null; }
+            catch (RuntimeException e) { return null; }
+        });
+    }
 
-    public String dismissAlert() { Alert a = alert(); String t = a.getText(); a.dismiss(); return t; }
+    /** The inline error of the open dialog (a blank required answer), once it is shown. */
+    public String dialogError() {
+        return w.until(x -> {
+            try { WebElement m = x.findElement(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-error]")); return m.isDisplayed() ? m.getText() : null; }
+            catch (RuntimeException e) { return null; }
+        });
+    }
 
-    /** Answers a prompt() with text (null = just OK) and returns the question that was asked. */
+    private void closeDialogWith(String button) {
+        click(By.cssSelector("dialog.kinetic-dialog[open] " + button));
+        until(x -> x.findElements(KINETIC_DIALOG).isEmpty());
+    }
+
+    /** Presses the confirming button of the open dialog and returns the question that was asked. */
+    public String acceptAlert() { String t = dialogQuestion(); closeDialogWith("[data-dialog-ok]"); return t; }
+
+    /** Presses Cancel in the open dialog (nothing is sent) and returns the question that was asked. */
+    public String dismissAlert() { String t = dialogQuestion(); closeDialogWith("[data-dialog-cancel]"); return t; }
+
+    /**
+     * Types the answer (when not null) into the open dialog and confirms it; returns the question that was asked.
+     * A blank answer to a required question keeps the dialog open with its inline error (see dialogError()).
+     */
     public String answerPrompt(String text) {
-        Alert a = alert();
-        String t = a.getText();
-        if (text != null) a.sendKeys(text);
-        a.accept();
+        String t = dialogQuestion();
+        if (text != null) type(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-input]"), text);
+        click(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-ok]"));
+        if (text == null || !text.isBlank()) until(x -> x.findElements(KINETIC_DIALOG).isEmpty() || !x.findElements(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-error]:not([hidden])")).isEmpty());
         return t;
     }
 
-    public boolean hasAlert() {
-        try { d.switchTo().alert(); return true; } catch (RuntimeException e) { return false; }
-    }
+    public boolean hasAlert() { return !d.findElements(KINETIC_DIALOG).isEmpty(); }
 
     /** Fills the text box of the open site dialog (when text is not null) and presses its submit button. */
     public void dialogAnswer(String text) {

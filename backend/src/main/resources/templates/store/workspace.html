@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><link rel="stylesheet" href="/css/theme.css?v=20261109-theme2-ui"><script src="/js/theme.js?v=20261124-walk"></script>
   <title th:text="${title} + ' | KINETIC'">KINETIC</title>
   <link rel="stylesheet" th:href="@{/css/store.css(v=20261127-fonts)}"><link rel="stylesheet" th:href="@{/css/workspace.css(v=20261127-fonts)}"><link rel="stylesheet" th:href="@{/css/workspace-overrides.css(v=20261127-fonts)}">
-<link rel="stylesheet" href="/css/commerce.css?v=20261121-v22b-ui"><script src="/js/cart.js?v=20261129-ui"></script><link rel="stylesheet" href="/css/taste.css?v=20261129-ui2"></head>
+<link rel="stylesheet" href="/css/commerce.css?v=20261121-v22b-ui"><script src="/js/cart.js?v=20261129-ui"></script><script src="/js/dialog.js?v=20261129-dlg"></script><link rel="stylesheet" href="/css/taste.css?v=20261129-dlg"></head>
 <body class="workspace" th:attr="data-api=${api},data-mode=${mode},data-role=${workspaceRole},data-page=${pageKey},data-secondary-api=${secondaryApi},data-vnpay-enabled=${vnpayEnabled},data-can-update=${canUpdateOrders},data-can-stock=${canManageStock},data-can-export=${canExport}">
 <header class="top"><a class="brand" th:href="@{/}"><span>K</span> KINETIC</a><nav><a th:href="@{/products}"><th:block th:text="#{nav.store}">Cửa hàng</th:block></a><a th:href="@{/support}"><th:block th:text="#{nav.support}">Hỗ trợ</th:block></a><a th:href="@{/chatbot}"><th:block th:text="#{nav.advice}">Tư vấn</th:block></a></nav><div class="actions"><a th:href="@{/favorites}"><th:block th:text="#{nav.saved}">Đã lưu</th:block></a><span class="role-chip" th:text="${#messages.msgOrNull('ws.chip.' + workspaceRole) ?: workspaceRole}">customer</span><button id="logout" class="link-button"><th:block th:text="#{nav.logout}">Đăng xuất</th:block></button></div></header>
 <div class="work-shell">
@@ -22,11 +22,11 @@
 <script th:if="${mode == 'testride' or pageKey == '/manager/test-rides'}" th:src="@{/js/testride.js(v=20261124-walk)}"></script>
 <script th:if="${mode == 'installment' or mode == 'detail'}" th:src="@{/js/installment.js(v=20261124-walk)}"></script>
 <script th:if="${mode == 'inventory'}" th:src="@{/js/stock.js(v=20261124-walk)}"></script>
-<script th:if="${mode == 'catalog'}" th:src="@{/js/catalog.js(v=20261129-ui)}"></script>
-<script th:if="${mode == 'stockreceipt'}" th:src="@{/js/stockreceipts.js(v=20261124-walk)}"></script>
-<script th:if="${mode == 'inventory'}" th:src="@{/js/images.js(v=20261124-walk)}"></script>
+<script th:if="${mode == 'catalog'}" th:src="@{/js/catalog.js(v=20261129-dlg)}"></script>
+<script th:if="${mode == 'stockreceipt'}" th:src="@{/js/stockreceipts.js(v=20261129-dlg)}"></script>
+<script th:if="${mode == 'inventory'}" th:src="@{/js/images.js(v=20261129-dlg)}"></script>
 <script th:if="${loadDocuments}" th:src="@{/js/documents.js(v=20261124-walk)}"></script>
 <script th:src="@{/js/return-to.js(v=20261124-walk)}"></script>
-<script th:src="@{/js/workspace.js(v=20261129-ui2)}"></script>
-<script th:if="${mode == 'profile'}" th:src="@{/js/profile.js(v=20261127-validation2)}"></script>
+<script th:src="@{/js/workspace.js(v=20261129-dlg)}"></script>
+<script th:if="${mode == 'profile'}" th:src="@{/js/profile.js(v=20261129-dlg)}"></script>
 </body></html>

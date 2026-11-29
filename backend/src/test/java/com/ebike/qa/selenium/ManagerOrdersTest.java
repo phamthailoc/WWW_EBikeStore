@@ -107,7 +107,8 @@ class ManagerOrdersTest extends QaBase {
         WorkspacePage w = ordersPageFor(o);
         w.chooseStatus(w.waitRow(o.get("orderNumber").asText()), "CANCELLED");
         assertEquals("Lý do hủy đơn hàng", ui.answerPrompt("   "));
-        w.waitNotice("Vui lòng nhập lý do hủy đơn hàng.");
+        assertEquals("Vui lòng nhập lý do hủy đơn hàng.", ui.dialogError()); // the dialog stays open with its inline error
+        ui.dismissAlert();
         assertEquals("Chờ xử lý", statusOf(w, o));
         ui.until(20, d -> Boolean.TRUE.equals(ui.js("const s=document.querySelector('select[data-action=order-status]');return !!s&&s.selectedIndex===0;")));
         w.chooseStatus(w.rowWith(o.get("orderNumber").asText()), "CANCELLED");

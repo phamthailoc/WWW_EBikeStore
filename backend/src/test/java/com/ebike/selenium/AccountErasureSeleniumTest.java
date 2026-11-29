@@ -66,14 +66,14 @@ class AccountErasureSeleniumTest extends StorefrontSeleniumTest {
         form.findElement(By.name("password")).sendKeys(PASSWORD);
         form.findElement(By.name("confirmEmail")).sendKeys("nguoi.khac@example.com");
         click(form.findElement(By.cssSelector("button[type=submit]")));
-        wait.until(ExpectedConditions.alertIsPresent()).accept();
+        wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-ok]"))).click();
         assertTrue(notice().contains("Email xác nhận không khớp"), "a wrong email is refused");
 
         WebElement email = form.findElement(By.name("confirmEmail"));
         email.clear();
         email.sendKeys(customer.email());
         click(form.findElement(By.cssSelector("button[type=submit]")));
-        wait.until(ExpectedConditions.alertIsPresent()).accept();
+        wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector("dialog.kinetic-dialog[open] [data-dialog-ok]"))).click();
         wait.until(d -> d.getCurrentUrl().equals(baseUrl + "/"));
 
         // Signed out everywhere, cannot sign in again.
