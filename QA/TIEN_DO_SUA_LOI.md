@@ -1,6 +1,6 @@
 # TIẾN ĐỘ SỬA LỖI QA — EBikeStore (Kinetic)
 
-Cập nhật: 29/11/2026 (đang chạy tiếp, vòng lặp 30 phút). Kế hoạch gốc: `QA/KE_HOACH_SUA_LOI.md`. Danh sách lỗi: `QA/BAO_CAO_KIEM_THU.md`, `QA/findings.md`.
+Cập nhật: 29/11/2026 — **hoàn thành B1–B11**. Kế hoạch gốc: `QA/KE_HOACH_SUA_LOI.md`. Danh sách lỗi: `QA/BAO_CAO_KIEM_THU.md` (mục 8: lỗi nào sửa ở PR nào), `QA/findings.md`.
 
 ## 1. Tóm tắt
 
@@ -12,14 +12,14 @@ Cập nhật: 29/11/2026 (đang chạy tiếp, vòng lặp 30 phút). Kế hoạ
 | B3 | Lỗi liên quan tiền: U-06, U-10, M-24, M-21, U-03, U-04, M-25/U-11, M-22 | **Đã merge** | #46 → `d3879f8` |
 | B4 | Validate đầu vào: U-08, M-12, M-13, U-09, M-23, U-15, M-10, M-17, M-11 | **Đã merge** | #47 → `755b4e0` (nhánh `fix/qa-input-validation`) |
 | B5 | Giao nhận: M-18, U-12, M-19, M-20 (D2), D3, U-05 | **Đã merge** | #49 → `85c0c21` (nhánh `fix/qa-shipment-rules`; #48 đóng vì lỡ chứa thư QA) |
-| B6 | Phân quyền/quyền riêng tư: U-14, U-13, M-15 | Opus duyệt; chờ Selenium (chạy chung với B8) | nhánh local `fix/qa-access-privacy` (`78c8a7b`, đã rebase lên B5) |
-| B7 | Tìm kiếm/lọc/ảnh: U-16, U-17, M-06, U-20, U-18 | Opus duyệt; chờ Selenium (chạy chung với B9); **cần chạy** `update_products_search_text.sql` | `fix/qa-catalog` (`db9bd30`) |
-| B9 | Chatbot: U-19, M-26 | Opus duyệt (3 lượt, mô phỏng 123 câu hỏi); chờ Selenium + 1 hội thoại Gemini thật | `fix/qa-chatbot` (`c8e673f`, trên B7) |
-| B10 | NPE, M-05 (D8: danh mục "Xe máy điện"), tài liệu | Opus duyệt; chờ Selenium; **cần chạy** `update_products_motorbike_category.sql` | `fix/qa-low-docs` (`3999e99`) |
-| B8 | Giao diện: M-03, M-04, M-07, M-08, M-09, M-14, UI-01..03, S-01..03; M-16 dialog dùng chung (D7, commit riêng) | Opus duyệt (B8a) + sửa theo review B8b; Selenium đang chạy | nhánh local `fix/qa-ui` (`b211846`, trên B6) |
-| B11 | Hồi quy toàn bộ | Chưa bắt đầu (sau khi merge hết) | — |
+| B6 | Phân quyền/quyền riêng tư: U-14, U-13, M-15 | **Đã merge** | #51 → `eb1db48` (nhánh `fix/qa-access-control`) |
+| B7 | Tìm kiếm/lọc/ảnh: U-16, U-17, M-06, U-20, U-18 | **Đã merge** (cần chạy `update_products_search_text.sql` khi triển khai) | #52 → `3cf7470` |
+| B9 | Chatbot: U-19, M-26 | **Đã merge** | #53 → `8278b85` |
+| B10 | NPE, M-05 (D8: danh mục "Xe máy điện"), tài liệu | **Đã merge** (cần chạy `update_products_motorbike_category.sql` khi triển khai) | #55 → `fb0b2f5` (nhánh `fix/qa-low-docs-data`) |
+| B8 | Giao diện: M-03, M-04, M-07, M-08, M-09, M-14, UI-01..03, S-01..03; M-16 dialog dùng chung (D7, commit riêng) | **Đã merge** | #54 → `d259033` (nhánh `fix/qa-ui-dialog`) |
+| B11 | Hồi quy toàn bộ: test Selenium theo quyết định mới, chờ an toàn với StaleElement, chọn màu còn hàng | **Đã merge** | #56 → `9d54bff` |
 
-Test `bug_*` unit: 64 tên đỏ sau B2 → 55 sau B3 → 37 sau B4 → 34 sau B5. Các nhánh chưa merge làm xanh thêm: B6 5, B7 12, B9 13, B10 4 → dự kiến 0 khi merge hết (số còn lại thuộc nhóm chưa có batch — kiểm ở B11). Selenium `KnownDefectsTest` trên `develop`: 4 đỏ, B8 làm xanh cả 4.
+Test `bug_*` unit: 64 tên đỏ sau B2 → 55 sau B3 → 37 sau B4 → 34 sau B5 → **0 sau B10**. Hồi quy cuối trên `develop` `9d54bff`: unit 3818 test 0 đỏ; Selenium QA 180 test xanh (2 lần liên tiếp); bộ Selenium cũ 128 test xanh.
 
 ## 2. Cách làm việc (đã áp dụng cho mọi batch)
 
@@ -90,7 +90,7 @@ Quy ước khác: commit một dòng ngắn, không trailer; thông báo lỗi t
 - Kiểm: Opus 2 lượt; unit chỉ 34 `bug_*` đỏ; Selenium 180, chỉ 4 `bug_*` đỏ (AdminCatalog chập chờn, chạy lại đạt); kiểm tay đủ các trường hợp.
 - PR #48 đã đóng: commit `c8cf177` trên nhánh `fix/qa-fulfilment` lỡ chứa 115 file `QA/tools/mails/*.eml` (địa chỉ thử + tên máy). Thư mục đó nay nằm trong `.gitignore` và `.git/info/exclude`.
 
-### B6, B7, B8, B9, B10 — đã review, chờ Selenium
+### B6–B11 — đã merge (#51 B6, #52 B7, #53 B9, #55 B10, #54 B8, #56 B11)
 - B6 (`fix/qa-access-privacy`): `user:view` không đọc được tài khoản admin (404); sửa địa chỉ/tuỳ chọn của người khác chỉ chính chủ hoặc ROLE_ADMIN (403 đồng nhất); danh sách khách của manager bỏ tài khoản admin; tự xoá tài khoản xoá nhật ký đăng nhập (orphan removal); đơn/huỷ đơn/tạo VNPay của người khác → 404 như id không tồn tại. Helper chung `security/AdminAccounts`.
 - B7 (`fix/qa-catalog`): cột `search_text` (bỏ dấu, `đ→d`) cập nhật khi lưu và làm mới lúc khởi động; LIKE escape `!`; lọc giá theo `coalesce(discountPrice, price)`; min > max → 400; sắp xếp tên theo Collator tiếng Việt; brand mặc định `KINETIC`; ảnh kiểm magic bytes (JPEG/PNG/WebP/GIF), chặn SVG, tên file ≤ 100 ký tự; Gemini không retry 400/401/403. **Triển khai:** chạy `backend/database/update_products_search_text.sql` trước khi khởi động (ddl-auto=validate).
 - B9 (`fix/qa-chatbot`, trên B7): FAQ khớp theo từ giữ dấu (chỉ so câu hỏi y hệt mới bỏ dấu); đọc nhiều cách viết ngân sách; câu hỏi giá trống sau gợi ý dùng xe vừa gợi ý; câu hỏi showroom trả danh sách thật; câu hỏi sản phẩm tự nhiên trả danh sách xe; lỗi Gemini/câu trả lời bị cắt → fallback; prompt chống chèn lệnh; nhãn loại xe theo storefront. Định dạng tiền chatbot vẫn "200,000 VND" (Locale.US) để giữ test cũ — xem §5.
@@ -108,10 +108,12 @@ Quy ước khác: commit một dòng ngắn, không trailer; thông báo lỗi t
 - Chatbot nên dùng `DocumentFormat.money` ("1.234.000 ₫") thay cho "200,000 VND"; cần đổi cùng khoảng 10 assertion cũ (phát hiện ở B9).
 - Chatbot: chưa có FAQ trả góp riêng ("trả góp" trả về FAQ tư vấn chung); danh sách từ chung là chỉnh tay, FAQ mới chỉ có từ chung sẽ không khớp.
 - Nhánh `fix/qa-fulfilment` trên GitHub còn commit `c8cf177` chứa thư QA — chờ người dùng quyết định xoá.
+- Tìm "xe máy điện" ra 0 kết quả: `search_text` chỉ gồm tên + mô tả, chưa có tên danh mục (phát hiện ở B10).
+- Manager đọc được tài khoản MANAGER khác qua `GET /users/{id}` (B6 chỉ ẩn ADMIN) — xác nhận có đúng ý không.
+- Dữ liệu showroom trong DB không dấu ("Go Vap", "Quan 1"), chatbot in nguyên văn.
+- Upload ảnh thật chưa kiểm trên app (máy QA không có khoá AWS S3).
 
 ## 6. Cách tiếp tục
-1. Selenium trên đỉnh B8 (kiểm cả B6 + B8) → mở PR B6 rồi B8 (đẩy nhánh tên mới vì đã rebase), merge theo thứ tự.
-2. Chạy `update_products_search_text.sql` trên `ebike_qa`, Selenium trên đỉnh B9 (kiểm B7 + B9, thêm 1 hội thoại Gemini thật) → PR B7, B9, merge.
-3. Chạy `update_products_motorbike_category.sql` trên `ebike_qa`, Selenium B10 → PR, merge.
-4. B11: chạy lại toàn bộ unit + Selenium trên `develop` sau khi merge hết, sửa test chập chờn (StaleElementReference), cập nhật `QA/BAO_CAO_KIEM_THU.md`.
-5. Lệnh: Maven `C:/Users/lemin/.m2/wrapper/dists/apache-maven-3.10.0-bin/39q0qgmngdu329psje7bjgne79/apache-maven-3.10.0/bin/mvn -o` trong `backend/`; Selenium `mvn -o test -Dtest='com.ebike.qa.selenium.**.*Test' -Dsurefire.failIfNoSpecifiedTests=false -Dqa.baseUrl=http://localhost:8088`. Không bao giờ `git add` thư mục `QA/tools/mails`.
+Kế hoạch B1–B11 đã xong. Việc tiếp theo (nếu làm): các mục ở §5, kiểm với SMTP thật và VNPay sandbox thật.
+Khi triển khai: đặt `APP_ORDER_EMAIL_OTP_HMAC_SECRET`; chạy `update_otp_requester_key.sql`, `update_products_search_text.sql` (trước khi khởi động), `update_products_motorbike_category.sql`.
+Lệnh: Maven `C:/Users/lemin/.m2/wrapper/dists/apache-maven-3.10.0-bin/39q0qgmngdu329psje7bjgne79/apache-maven-3.10.0/bin/mvn -o` trong `backend/`; Selenium QA `mvn -o test -Dtest='com.ebike.qa.selenium.**.*Test' -Dsurefire.failIfNoSpecifiedTests=false -Dqa.baseUrl=http://localhost:8088`. Không bao giờ `git add` thư mục `QA/tools/mails`.
