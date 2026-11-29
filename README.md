@@ -71,6 +71,7 @@ Mặc định ứng dụng kết nối MariaDB ở `localhost:3306`. Thông tin 
 - `update_user_preferences_defaults.sql`: giao diện mặc định theo thiết bị (`system`)
 - `update_verified_electric_catalog.sql`: chuyển danh mục cũ (có xe xăng 50cc, ảnh `/images/products/`) sang danh mục xe điện, ảnh ở `/images/catalog/`. Chạy **một lần**, trước `update_vehicle_types.sql` và `update_product_stock_totals.sql`
 - `update_vehicle_types.sql`: xe trên 25 km/h hoặc 250 W là xe máy điện
+- **`update_qa_fixes.sql`**: một file gộp mọi thay đổi DB của đợt sửa lỗi QA (`update_otp_requester_key.sql` + `update_products_search_text.sql` + `update_products_motorbike_category.sql`). DB đang chạy chỉ cần chạy file này, **trước khi** khởi động bản mới: `mysql -u root -p ebike_db < backend/database/update_qa_fixes.sql`; chạy lại vẫn an toàn
 - `update_products_motorbike_category.sql`: chuyển tám mẫu DIBAO (Amy, Ella, Queen, Ryan, S One, Keva, Mxs, Rosa) từ loại "Xe đạp điện" sang loại "Xe máy điện" (tạo nếu chưa có) vì thông số là xe máy điện, và bỏ chữ "có bàn đạp" khỏi mô tả (M-05)
 - `update_product_stock_totals.sql`: tồn kho sản phẩm bằng tổng tồn kho các màu
 - `update_support_requests.sql`: bảng `support_requests` của trang Hỗ trợ
