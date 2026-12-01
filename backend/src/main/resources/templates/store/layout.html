@@ -3,7 +3,47 @@
 <body>
 <!-- One header for every storefront page. home: true when section anchors are on the current page. skipTarget: id of the page's main region. -->
 <th:block th:fragment="top(home, skipTarget, section)"><a class="skip-link" th:href="'#' + ${skipTarget}" th:text="#{nav.skip}">Bỏ qua điều hướng</a>
-<header class="top"><a class="brand" th:href="@{/}"><span>K</span> KINETIC</a><nav th:aria-label="#{nav.main}" aria-label="Điều hướng chính"><a th:href="@{/}" th:classappend="${home} ? 'active'" th:attr="aria-current=${home} ? 'page'"><th:block th:text="#{nav.landingHome}">Trang chủ</th:block></a><a th:href="@{/products}" th:classappend="${section == 'products'} ? 'active'" th:attr="aria-current=${section == 'products'} ? 'page'"><th:block th:text="#{nav.products}">Sản phẩm</th:block></a><a href="#contact"><th:block th:text="#{nav.contact}">Liên hệ</th:block></a><a th:href="@{/warranty}" th:classappend="${section == 'warranty'} ? 'active'" th:attr="aria-current=${section == 'warranty'} ? 'page'"><th:block th:text="#{nav.warranty}">Bảo hành</th:block></a></nav><div class="actions"><form class="header-search" th:action="@{/products}" method="get" role="search"><input type="search" name="q" placeholder="Tìm mẫu xe" th:placeholder="#{nav.searchBikes}" aria-label="Tìm kiếm xe" th:aria-label="#{nav.searchLabel}" th:value="${query}"><button type="submit" aria-label="Tìm xe"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button></form><a class="account-link" th:if="${accountHome != null}" th:href="@{${accountHome}}"><th:block th:text="#{nav.account}">Tài khoản</th:block></a><a class="login" th:if="${accountHome == null}" th:href="@{/login}"><th:block th:text="#{nav.login}">Đăng nhập</th:block></a><a class="register-link" th:if="${accountHome == null}" th:href="@{/signup}"><th:block th:text="#{signup.submit}">Tạo tài khoản</th:block></a></div></header></th:block>
+<link rel="stylesheet" href="/css/account.css?v=20261202-account">
+<header class="top storefront-top">
+  <a class="brand" th:href="@{/}"><span>K</span> KINETIC</a>
+  <nav th:aria-label="#{nav.main}" aria-label="Điều hướng chính">
+    <a th:href="@{/}" th:classappend="${home} ? 'active'" th:attr="aria-current=${home} ? 'page'" th:text="#{nav.landingHome}">Trang chủ</a>
+    <a th:href="@{/products}" th:classappend="${section == 'products'} ? 'active'" th:attr="aria-current=${section == 'products'} ? 'page'" th:text="#{nav.products}">Sản phẩm</a>
+    <a href="#contact" th:text="#{nav.contact}">Liên hệ</a>
+    <a th:href="@{/warranty}" th:classappend="${section == 'warranty'} ? 'active'" th:attr="aria-current=${section == 'warranty'} ? 'page'" th:text="#{nav.warranty}">Bảo hành</a>
+  </nav>
+  <div class="actions">
+    <form class="header-search" th:action="@{/products}" method="get" role="search"><input type="search" name="q" th:placeholder="#{nav.searchBikes}" aria-label="Tìm kiếm xe" th:aria-label="#{nav.searchLabel}" th:value="${query}"><button type="submit" aria-label="Tìm xe"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button></form>
+    <a th:if="${accountHome == '/customer'}" class="notif-link" href="/customer/notifications" aria-label="Thông báo" title="Thông báo"><i class="ph ph-bell" aria-hidden="true"></i><span class="notif-badge" id="notifBadge" hidden></span></a>
+    <details th:if="${accountHome == '/customer'}" class="account-dropdown">
+      <summary><span class="account-avatar"><i class="ph ph-user" aria-hidden="true"></i></span><span class="account-name" th:text="${accountDisplayName ?: 'Tài khoản'}">Tài khoản</span><i class="ph ph-caret-down" aria-hidden="true"></i></summary>
+      <div class="account-dropdown-panel">
+        <p>Tài khoản của tôi</p>
+        <a href="/customer/orders"><i class="ph ph-package" aria-hidden="true"></i>Đơn hàng</a>
+        <a href="/favorites"><i class="ph ph-heart" aria-hidden="true"></i>Xe yêu thích</a>
+        <a href="/customer/test-rides"><i class="ph ph-steering-wheel" aria-hidden="true"></i>Lịch lái thử</a>
+        <a href="/customer/warranty"><i class="ph ph-shield-check" aria-hidden="true"></i>Bảo hành của tôi</a>
+        <a href="/customer/profile"><i class="ph ph-user-circle" aria-hidden="true"></i>Hồ sơ</a>
+        <button type="button" data-account-logout><i class="ph ph-sign-out" aria-hidden="true"></i>Đăng xuất</button>
+      </div>
+    </details>
+    <a class="account-link" th:if="${accountHome != null and accountHome != '/customer'}" th:href="@{${accountHome}}" th:text="#{nav.account}">Tài khoản</a>
+    <a class="login" th:if="${accountHome == null}" th:href="@{/login}" th:text="#{nav.login}">Đăng nhập</a>
+    <a class="register-link" th:if="${accountHome == null}" th:href="@{/signup}" th:text="#{signup.submit}">Tạo tài khoản</a>
+  </div>
+</header>
+<script src="/js/account-header.js?v=20261202-account" defer></script>
+<script th:if="${accountHome == '/customer'}" src="/js/notifications.js?v=20261202-bell" defer></script>
+</th:block>
+<nav th:fragment="customerMenu(active)" class="work-sidebar customer-menu" aria-label="Tài khoản của tôi">
+  <div class="customer-menu-group">
+    <a href="/customer/orders" th:classappend="${#strings.startsWith(active, '/customer/orders')} ? 'active'" th:attr="aria-current=${#strings.startsWith(active, '/customer/orders')} ? 'page'"><i class="ph ph-package" aria-hidden="true"></i>Đơn hàng</a>
+    <a href="/favorites" th:classappend="${active == '/favorites'} ? 'active'" th:attr="aria-current=${active == '/favorites'} ? 'page'"><i class="ph ph-heart" aria-hidden="true"></i>Xe yêu thích</a>
+    <a href="/customer/test-rides" th:classappend="${active == '/customer/test-rides'} ? 'active'" th:attr="aria-current=${active == '/customer/test-rides'} ? 'page'"><i class="ph ph-steering-wheel" aria-hidden="true"></i>Lịch lái thử</a>
+    <a href="/customer/warranty" th:classappend="${active == '/customer/warranty'} ? 'active'" th:attr="aria-current=${active == '/customer/warranty'} ? 'page'"><i class="ph ph-shield-check" aria-hidden="true"></i>Bảo hành của tôi</a>
+    <a href="/customer/profile" th:classappend="${active == '/customer/profile'} ? 'active'" th:attr="aria-current=${active == '/customer/profile'} ? 'page'"><i class="ph ph-user-circle" aria-hidden="true"></i>Hồ sơ</a>
+  </div>
+</nav>
 <footer id="contact" class="store-footer" th:fragment="foot" tabindex="-1">
   <div class="store-footer-grid">
     <div class="store-footer-brand">

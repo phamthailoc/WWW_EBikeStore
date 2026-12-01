@@ -4,11 +4,15 @@
   const actions = document.querySelector('header.top .actions');
   if (!actions) return;
 
-  const link = document.createElement('a');
-  link.className = 'notif-link';
-  link.href = '/customer/notifications';
-  link.innerHTML = '' + 'Thông báo' + ' <span class="notif-badge" id="notifBadge" hidden></span>';
-  actions.insertBefore(link, actions.firstChild);
+  let link = actions.querySelector('.notif-link');
+  if (!link) {
+    link = document.createElement('a');
+    link.className = 'notif-link';
+    link.href = '/customer/notifications';
+    link.title = 'Thông báo';
+    link.innerHTML = '<i class="ph ph-bell" aria-hidden="true"></i><span class="notif-badge" id="notifBadge" hidden></span>';
+    actions.appendChild(link);
+  }
   const badge = link.querySelector('#notifBadge');
 
   const show = count => {

@@ -236,7 +236,7 @@ class SeoPagesTest {
 
     @Test
     void privatePagesCarryNoindexAndSupportAndWarrantyCarryShareTags() throws Exception {
-        for (String path : List.of("/login", "/auth", "/signup", "/cart", "/checkout", "/checkout/success", "/payment/return", "/favorites", "/customer", "/manager", "/admin")) {
+        for (String path : List.of("/login", "/auth", "/signup", "/cart", "/checkout", "/checkout/success", "/payment/return", "/favorites", "/customer/orders", "/manager", "/admin")) {
             String html = content(vietnamese, path);
             assertTrue(html.contains("<meta name=\"robots\" content=\"noindex"), path + " is marked noindex");
         }
@@ -249,6 +249,31 @@ class SeoPagesTest {
             assertTrue(html.contains("<meta property=\"og:url\" content=\"" + BASE + path + "\">"), path);
             assertTrue(html.contains("<meta property=\"og:image\" content=\"" + BASE + "/images/og-default.png\">"), path);
         }
+    }
+
+    @Test
+    void customerHomeAndOldPaymentMenuOpenOrders() throws Exception {
+        for (String path : List.of("/customer", "/customer/payments")) {
+            String redirect = vietnamese.perform(get(path)).andReturn().getResponse().getRedirectedUrl();
+            assertEquals("/customer/orders", redirect);
+        }
+    }
+
+    @Test
+    void customerAccountUsesShoppingHeaderAndFivePrivateLinks() throws Exception {
+        String html = vietnamese.perform(get("/customer/orders")
+                .flashAttr("accountHome", "/customer").flashAttr("accountDisplayName", "Lộc"))
+            .andReturn().getResponse().getContentAsString();
+        assertEquals(1, html.split("<header ", -1).length - 1);
+        assertTrue(html.contains("account-dropdown"));
+        assertTrue(html.contains("ph-bell"));
+        assertTrue(html.contains("Lộc"));
+        assertTrue(html.contains("Bảo hành của tôi"));
+        assertTrue(html.contains("data-account-logout"));
+        assertTrue(html.contains("id=\"contact\""));
+        assertFalse(html.contains("customer-menu-secondary"));
+        assertFalse(html.contains("href=\"/customer/payments\""));
+        assertFalse(html.contains("href=\"/customer\""));
     }
 
     @Test

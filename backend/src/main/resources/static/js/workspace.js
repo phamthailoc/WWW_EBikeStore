@@ -10,7 +10,7 @@
   const rideNames = {productName:'Xe',showroomName:'Cửa hàng',showroomAddress:'Địa chỉ',slotStart:'Khung giờ',contactPhone:'Điện thoại',customerNote:'Ghi chú của khách'};
   // V24: the instalment queue's column names
   const installNames = {vehicles:'Xe',orderTotal:'Giá trị đơn',downPayment:'Trả trước',termMonths:'Kỳ hạn',monthlyPayment:'Trả mỗi tháng',monthlyIncome:'Thu nhập khai',idNumberMasked:'Số CCCD (che)',reviewBefore:'Hạn duyệt'};
-  const label = key => ((page === '/admin/audit-logs' || page === '/admin') && auditNames[key]) || (page === '/admin/roles' && roleNames[key]) || (/installments$/.test(page) && installNames[key]) || (/warranty$/.test(page) && warrantyNames[key]) || (/test-rides$/.test(page) && rideNames[key]) || names[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
+  const label = key => (page === '/manager/orders' && ({orderNumber:'Đơn hàng',customerEmail:'Khách hàng',paymentMethod:'Thanh toán'})[key]) || ((page === '/admin/audit-logs' || page === '/admin') && auditNames[key]) || (page === '/admin/roles' && roleNames[key]) || (/installments$/.test(page) && installNames[key]) || (/warranty$/.test(page) && warrantyNames[key]) || (/test-rides$/.test(page) && rideNames[key]) || names[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const orderStatusText={PENDING:'Chờ xử lý',CONFIRMED:'Đã xác nhận',PROCESSING:'Đang xử lý',READY_FOR_PICKUP:'Chờ lấy',SHIPPED:'Đang giao',DELIVERED:'Đã giao',CANCELLED:'Đã hủy'};
   const warrantyStatusText={NEW:'Mới gửi',RECEIVED:'Đã tiếp nhận',REPAIRING:'Đang sửa',DONE:'Đã hoàn tất',REJECTED:'Bị từ chối'};
@@ -74,12 +74,18 @@
   const cancelReasonText=reason=>{const prefix='Hồ sơ trả góp bị từ chối: ';return reason.startsWith(prefix)?(prefix)+reason.slice(prefix.length):(reason)};
   const awaitsVnPay = row => vnpayEnabled && row.orderNumber != null && row.status !== 'CANCELLED'
     && (row.paymentMethod == null || row.paymentMethod === 'VNPAY') && !['PAID','REFUNDED'].includes(row.paymentStatus);
+  let bulkReviews={};
+  const bulkReviewHtml=id=>{
+    const review=bulkReviews[id];
+    if(!review)return '';
+    return `<small class="bulk-review-flag ${review.verified?'is-verified':''}">${review.vehiclesIn24Hours} xe/24 giờ · ${review.verified?'Đã xác minh':'Cần xác minh'}</small>`;
+  };
   const actionFor = row => {
     const id=row.id??row.orderId??row.paymentId??row.productId, buttons=[];
     if(page==='/manager/payments'&&id!=null&&(row.paymentMethod==='PAY_LATER'||(row.paymentMethod==='INSTALLMENT'&&row.installmentStatus==='APPROVED'&&!row.downPaymentOverdue))&&(row.paymentStatus==='PENDING'||(row.paymentMethod==='INSTALLMENT'&&row.paymentStatus==='FAILED'))&&row.orderStatus!=='CANCELLED')buttons.push(`<button class="table-action" data-action="confirm-payment" data-id="${id}">${'Xác nhận đã thu'}</button>`);
     if(page==='/manager/payments'&&id!=null&&row.paymentStatus==='PAID'&&row.orderStatus==='CANCELLED')buttons.push(`<button class="table-action" data-action="refund-payment" data-id="${id}">${'Ghi nhận hoàn tiền'}</button>`);
-    if(page==='/manager/orders'&&id!=null&&orderSteps(row).length)buttons.push(`<select class="table-action" data-action="order-status" data-id="${id}"><option value="">${'Cập nhật trạng thái…'}</option>${orderSteps(row).map(s=>`<option value="${s}">${stepText(s,row)}</option>`).join('')}</select>`);
-    if(page==='/manager/orders'&&awaitsInstalment(row))buttons.push(`<small class="muted">${'Đơn trả góp: chờ duyệt hồ sơ và khoản trả trước'}</small>`);
+    if(page.startsWith('/manager/orders')&&id!=null&&canUpdate&&bulkReviews[id]?.requiresVerification)buttons.push(`<button class="table-action" data-action="verify-bulk" data-id="${id}" aria-label="Đánh dấu đã xác minh">Đã xác minh</button>`);
+    if(page==='/manager/orders'&&id!=null&&orderSteps(row).length)buttons.push(`<select class="table-action" data-action="order-status" data-id="${id}" aria-label="Đổi trạng thái đơn ${escape(row.orderNumber||id)}"><option value="">Đổi trạng thái…</option>${orderSteps(row).map(s=>`<option value="${s}">${stepText(s,row)}</option>`).join('')}</select>`);
     if(page.startsWith('/manager')&&id!=null&&(page.includes('inventory')||page.includes('products')))buttons.push(`<button class="table-action" data-action="stock" data-id="${id}" data-slug="${escape(row.slug||'')}" data-stock="${row.stockQuantity??0}">${'Cập nhật tồn kho'}</button><button class="table-action" data-action="images" data-id="${id}" data-slug="${escape(row.slug||'')}" data-name="${escape(row.name||'')}">${'Quản lý ảnh'}</button><button class="table-action" data-action="stock-history" data-id="${id}" data-name="${escape(row.name||'')}">${'Lịch sử tồn kho'}</button>`);
     if(page.startsWith('/admin')&&id!=null&&(page.includes('inventory')||page.includes('products')))buttons.push(`<button class="table-action" data-action="stock" data-id="${id}" data-slug="${escape(row.slug||'')}" data-stock="${row.stockQuantity??0}">${'Cập nhật tồn kho'}</button><button class="table-action" data-action="images" data-id="${id}" data-slug="${escape(row.slug||'')}" data-name="${escape(row.name||'')}">${'Quản lý ảnh'}</button><button class="table-action" data-action="stock-history" data-id="${id}" data-name="${escape(row.name||'')}">${'Lịch sử tồn kho'}</button>`);
     if(page==='/admin/accounts'&&id!=null)buttons.push(`<button class="table-action" data-action="account-detail" data-id="${id}">${'Chi tiết'}</button><button class="table-action" data-action="role" data-id="${id}">${'Đổi vai trò'}</button><button class="table-action" data-action="account-status" data-id="${id}" data-status="${row.status||'ACTIVE'}">${row.status==='ACTIVE'?'Vô hiệu hóa':'Kích hoạt lại'}</button><button class="table-action" data-action="delete-account" data-id="${id}" data-email="${escape(row.email||'')}">${'Xóa'}</button>`);
@@ -111,7 +117,7 @@
     '/admin/pricing':['id','code','name','amount','unit','status','effectiveFrom'],
     '/manager':['id','orderNumber','status','totalAmount','paymentMethod','paymentStatus','createdAt'],
     '/manager/reports':['label','orderCount','revenue'],
-    '/manager/orders':['id','orderNumber','status','totalAmount','paymentMethod','paymentStatus','customerEmail','createdAt'],
+    '/manager/orders':['orderNumber','customerEmail','status','totalAmount','paymentMethod'],
     '/manager/payments':['id','orderNumber','customerName','amount','paymentMethod','paymentStatus','transactionReference','paidAt'],
     '/manager/support':['id','customerName','email','phone','subject','message','status','staffNote','createdAt'],
     '/manager/customers':['id','customerName','username','email','orderCount','totalSpent','createdAt'],
@@ -155,6 +161,11 @@
   const refundText = (paymentStatus,orderStatus) => paymentStatus === 'PAID' && orderStatus === 'CANCELLED' ? (page.startsWith('/customer') ? 'Đã thanh toán — cửa hàng sẽ liên hệ hoàn tiền' : 'Đã thanh toán, cần hoàn tiền') : null;
   const rowRefundText = row => refundText(row.paymentStatus, row.orderStatus || row.status);
   const cellHtml = (row,k) => {
+    if (page === '/manager/orders') {
+      if (k === 'orderNumber') return `<div class="order-cell"><a href="/manager/orders/${Number(row.id)}">${escape(row.orderNumber)}</a><small>${escape(when(row.createdAt))}</small>${bulkReviewHtml(row.id)}</div>`;
+      if (k === 'paymentMethod') return `<div class="order-cell"><span>${escape(human(row.paymentMethod,'paymentMethod'))}</span><span class="order-state order-state-${escape(String(row.paymentStatus||'').toLowerCase())}">${escape(rowRefundText(row)||downPaymentPaid(row.paymentMethod,row.paymentStatus)||human(row.paymentStatus,'paymentStatus'))}</span></div>`;
+      if (k === 'status') return `<span class="order-state order-state-${escape(String(row.status||'').toLowerCase())}">${escape(human(row.status,'status'))}</span>`;
+    }
     if (k === 'paymentStatus' && rowRefundText(row)) return escape(rowRefundText(row));
     const text = pricingCell(row,k) !== null ? pricingCell(row,k) : k === 'paymentStatus' && downPaymentPaid(row.paymentMethod,row.paymentStatus)
       ? downPaymentPaid(row.paymentMethod,row.paymentStatus)
@@ -196,7 +207,7 @@
     const keys=(mode==='detail'?orderSummaryColumns:columnsForPage[page]||available.slice(0,9)).filter(k=>available.includes(k));
     const hasActions=records.some(row=>actionFor(row));
     table.querySelector('thead').innerHTML=`<tr>${keys.map(k=>`<th data-field="${escape(k)}">${escape(label(k))}</th>`).join('')}${hasActions?'<th>' + 'Thao tác' + '</th>':''}</tr>`;
-    table.querySelector('tbody').innerHTML=records.map(row=>`<tr>${keys.map(k=>`<td data-field="${escape(k)}"${warrantyDate(row[k],k)?` data-iso="${escape(row[k])}"`:""}${valueText[k]&&typeof row[k]==="string"?` data-raw="${escape(row[k])}"`:""}>${cellHtml(row,k)}</td>`).join('')}${hasActions?`<td>${actionFor(row)}</td>`:''}</tr>`).join('');
+    table.querySelector('tbody').innerHTML=records.map(row=>`<tr>${keys.map(k=>`<td data-field="${escape(k)}" data-label="${escape(label(k))}"${warrantyDate(row[k],k)?` data-iso="${escape(row[k])}"`:""}${valueText[k]&&typeof row[k]==="string"?` data-raw="${escape(row[k])}"`:""}>${cellHtml(row,k)}</td>`).join('')}${hasActions?`<td data-label="Thao tác">${actionFor(row)}</td>`:''}</tr>`).join('');
   };
   const renderFavorites = rows => {
     const list=Array.isArray(rows)?rows:[]; loading.hidden=true; empty.hidden=!!list.length; table.hidden=true;
@@ -224,20 +235,54 @@
     panel.innerHTML=`<p class="eyebrow">Doanh thu</p><h2>${'Biểu đồ doanh thu'}</h2><svg viewBox="0 0 ${W} ${H}" class="revenue-chart" role="img" aria-label="${'Biểu đồ cột doanh thu theo kỳ, tổng'} ${escape(human(total,'revenue'))}">${grid}${bars}</svg>`;
   };
   const reportList=rows=>rows.length?`<ol class="report-list">${rows.map(r=>`<li><span><b>${escape(r.productName||'Sản phẩm')}</b><small>${escape(human(r.quantitySold,'quantitySold'))} ${'xe đã bán'}</small></span><strong>${escape(human(r.revenue,'revenue'))}</strong></li>`).join('')}</ol>`:'<p class="empty">' + 'Chưa có dữ liệu trong kỳ này.' + '</p>';
-  const renderProfile=data=>{profile.hidden=false;const fields=['firstName','lastName','email','phone','phoneNumber'];const profileLabels={firstName:'Họ',lastName:'Tên',email:'Email',phone:'Số điện thoại',phoneNumber:'Số điện thoại'};const profileInput=f=>f==='email'?`<input name="email" type="email" maxlength="255" autocomplete="email" value="${escape(data[f]||'')}" required>`:/Name$/.test(f)?`<input name="${f}" maxlength="100" value="${escape(data[f]||'')}"${data[f]?' required':''}>`:`<input name="${f}" value="${escape(data[f]||'')}">`;profile.innerHTML=`<form id="profileForm"><p class="eyebrow">${'Thông tin tài khoản'}</p><div class="profile-grid">${fields.filter(f=>f in(data||{})).map(f=>`<label>${escape(profileLabels[f]||label(f))}${profileInput(f)}</label>`).join('')}<label id="profilePasswordRow" hidden>${'Mật khẩu hiện tại (để đổi email)'}<input name="currentPassword" type="password" autocomplete="current-password"></label></div><p><button class="button compact">${'Lưu hồ sơ'}</button></p></form>`;const profileForm=profile.querySelector('form');const emailInput=profileForm.querySelector('[name=email]');const passwordRow=profileForm.querySelector('#profilePasswordRow');const passwordInput=passwordRow.querySelector('input');const syncPasswordRow=()=>{const changed=Boolean(emailInput)&&emailInput.value.trim().toLowerCase()!==(data?.email||'').trim().toLowerCase();passwordRow.hidden=!changed;passwordInput.required=changed;if(!changed)passwordInput.value=''};emailInput?.addEventListener('input',syncPasswordRow);profileForm.addEventListener('submit',async e=>{e.preventDefault();try{const body=Object.fromEntries(new FormData(e.currentTarget));if(!body.currentPassword)delete body.currentPassword;await send('/api/v1/auth/profile','PUT',body);tell('Hồ sơ đã được cập nhật.');if(emailInput)data.email=emailInput.value.trim().toLowerCase();syncPasswordRow()}catch(err){tell(err.message,true)}})};
+  const renderProfile=data=>{
+    profile.hidden=false;
+    const fields=['firstName','lastName','email','phoneNumber'];
+    const profileLabels={firstName:'Họ',lastName:'Tên',email:'Email',phoneNumber:'Số điện thoại'};
+    const profileInput=f=>{
+      const value=escape(data[f]||'');
+      if(f==='email')return `<input name="email" type="email" maxlength="255" autocomplete="email" value="${value}" required>`;
+      if(f==='phoneNumber')return `<input name="phoneNumber" type="tel" autocomplete="tel" maxlength="11" pattern="0[0-9]{9,10}" placeholder="0901234567" title="Số điện thoại bắt đầu bằng 0, gồm 10 hoặc 11 chữ số" value="${value}">`;
+      return `<input name="${f}" maxlength="100" autocomplete="${f==='firstName'?'given-name':'family-name'}" value="${value}"${data[f]?' required':''}>`;
+    };
+    profile.innerHTML=`<form id="profileForm"><p class="eyebrow">Thông tin tài khoản</p><div class="profile-grid">${fields.map(f=>`<label>${profileLabels[f]}${profileInput(f)}</label>`).join('')}<label id="profilePasswordRow" hidden>Mật khẩu hiện tại (để đổi email)<input name="currentPassword" type="password" autocomplete="current-password"></label></div><p class="muted">Thông tin này sẽ được tự điền khi đặt hàng. Bạn vẫn có thể đổi thông tin người nhận tại bước thanh toán.</p><p><button class="button compact">Lưu hồ sơ</button></p></form>`;
+    const profileForm=profile.querySelector('form');
+    const emailInput=profileForm.elements.email;
+    const passwordRow=profileForm.querySelector('#profilePasswordRow');
+    const passwordInput=passwordRow.querySelector('input');
+    const syncPasswordRow=()=>{
+      const changed=emailInput.value.trim().toLowerCase()!==(data.email||'').trim().toLowerCase();
+      passwordRow.hidden=!changed;
+      passwordInput.required=changed;
+      if(!changed)passwordInput.value='';
+    };
+    emailInput.addEventListener('input',syncPasswordRow);
+    profileForm.addEventListener('submit',async event=>{
+      event.preventDefault();
+      const button=profileForm.querySelector('button');
+      button.disabled=true;
+      try{
+        const payload=Object.fromEntries(new FormData(profileForm));
+        if(!payload.currentPassword)delete payload.currentPassword;
+        const saved=await send('/api/v1/auth/profile','PUT',payload);
+        Object.assign(data,saved);
+        fields.forEach(field=>{
+          if(profileForm.elements[field].value===payload[field])profileForm.elements[field].value=saved[field]||'';
+        });
+        tell('Hồ sơ đã được cập nhật.');
+        syncPasswordRow();
+      }catch(error){tell(error.message,true)}
+      finally{button.disabled=false}
+    });
+  };
+
   // ---- order detail page -------------------------------------------------------------
   // Mirrors OrderServiceImpl.STATUS_TRANSITIONS: the steps staff may take from each status.
   // After PROCESSING, store-pickup orders wait in READY_FOR_PICKUP; home deliveries go through SHIPPED.
   const isPickup=order=>Boolean(order?.shipment?.pickupShowroom);
-  // an instalment order is confirmed by its down payment, not by hand (the server refuses it): until then only cancelling is offered
   let instalmentOf={};
-  const awaitsInstalment=order=>order?.paymentMethod==='INSTALLMENT'&&order.status==='PENDING'&&order.paymentStatus!=='PAID';
-  const orderSteps=order=>{
-    const pickup=isPickup(order);
-    // A waiting pickup order may only be cancelled once the hold period after notifying the customer is over.
-    const holdOver=!order?.pickupDeadlineAt||new Date(order.pickupDeadlineAt)<=new Date();
-    return ({PENDING:awaitsInstalment(order)?['CANCELLED']:['CONFIRMED','CANCELLED'],CONFIRMED:['PROCESSING','CANCELLED'],PROCESSING:[pickup?'READY_FOR_PICKUP':'SHIPPED','CANCELLED'],READY_FOR_PICKUP:holdOver?['DELIVERED','CANCELLED']:['DELIVERED'],SHIPPED:['DELIVERED']})[order?.status]||[];
-  };
+  // Main branch behaviour: staff choose the status independently of payment.
+  const orderSteps=order=>order?.status==='CANCELLED'?[]:['CONFIRMED','PROCESSING','SHIPPED','DELIVERED','CANCELLED'];
   // The last step reads "Đã nhận" when the customer collects the bike at the showroom.
   const stepText=(status,order)=>status==='DELIVERED'&&isPickup(order)?'Đã nhận':orderStatusText[status];
   const shipmentStatusText={PENDING:'Chưa chuẩn bị',PREPARING:'Đang chuẩn bị',SHIPPED:'Đã bàn giao vận chuyển',IN_TRANSIT:'Đang vận chuyển',DELIVERED:'Đã giao',RETURNED:'Hoàn trả'};
@@ -321,7 +366,13 @@
     const status=shipmentStatusText[shipment.shipmentStatus]||shipment.shipmentStatus||'-';
     detailPanel('shipmentDetails',`<h2>${'Thông tin nhận hàng'}</h2><p><strong>${'Hình thức:'}</strong> ${shipment.pickupShowroom?'Nhận tại cửa hàng':'Giao hàng tại nhà'}</p><p><strong>${'Người nhận:'}</strong> ${escape(shipment.recipientName)} · ${escape(shipment.phoneNumber)}</p><p><strong>${'Địa chỉ:'}</strong> ${escape(shipment.shippingAddress)}</p><p><strong>${'Giao nhận:'}</strong> ${escape(status)}${shipment.trackingNumber?` ${'· Mã vận đơn'} ${escape(shipment.trackingNumber)}`:''}</p>${shipment.shippedAt?`<p><strong>${'Bàn giao vận chuyển:'}</strong> ${escape(when(shipment.shippedAt))}</p>`:''}${shipment.deliveredAt?`<p><strong>${'Đã giao lúc:'}</strong> ${escape(when(shipment.deliveredAt))}</p>`:''}`);
   };
-  // Manager controls: only the valid next order statuses, and the shipment form (UC-16).
+  // Main-style status selection and shipment updates.
+  const renderBulkReview=order=>{
+    if(!page.startsWith('/manager/orders/'))return;
+    const review=bulkReviews[order.id];
+    if(!review){removePanel('bulkReview');return}
+    detailPanel('bulkReview',`<h2>Xác minh mua số lượng lớn</h2>${bulkReviewHtml(order.id)}<p>Tổng xe cùng tài khoản hoặc số điện thoại trong 24 giờ gần nhất, không tính đơn đã hủy. Cảnh báo chỉ để kiểm tra, không chặn đơn hàng.</p>${review.verified?`<p>Đã xác minh bởi ${escape(review.verifiedBy)} lúc ${escape(when(review.verifiedAt))}.</p>`:canUpdate?`<button class="button compact" data-action="verify-bulk" data-id="${order.id}">Đánh dấu đã xác minh</button>`:''}`);
+  };
   const renderManagerControls=order=>{
     if(!page.startsWith('/manager/orders/')){return}
     const steps=orderSteps(order);
@@ -329,13 +380,7 @@
     const canShip=shipment&&order.status!=='CANCELLED';
     if(!steps.length&&!canShip){removePanel('orderManage');return}
     const stepForm=steps.length?`<form id="orderStatusForm" class="flow-form"><label>${'Chuyển đơn sang'}<select name="status">${steps.map(s=>`<option value="${s}">${escape(stepText(s,order))}</option>`).join('')}</select></label><button class="button compact">${'Cập nhật trạng thái'}</button></form>`:'';
-    // The shipment only moves forward and is locked once the order is delivered (the server enforces the same); RETURNED cancels the order.
-    const shipOrder=['PENDING','PREPARING','SHIPPED','IN_TRANSIT','DELIVERED','RETURNED'];
-    const shipLocked=order.status==='DELIVERED';
-    // a bike only comes back from the carrier: home delivery that has left the store (the server checks the same)
-    const canReturn=!isPickup(order)&&(order.status==='SHIPPED'||['SHIPPED','IN_TRANSIT'].includes(shipment.shipmentStatus));
-    const shipLock=shipLocked?' disabled':'';
-    const shipForm=canShip?`<form id="shipmentForm" class="flow-form"><label>${'Trạng thái giao nhận'}<select name="shipmentStatus"${shipLock}>${Object.keys(shipmentStatusText).filter(s=>shipLocked||s===shipment.shipmentStatus||(s==='RETURNED'?canReturn:shipOrder.indexOf(s)>shipOrder.indexOf(shipment.shipmentStatus))).filter(s=>!isPickup(order)||!['SHIPPED','IN_TRANSIT'].includes(s)).map(s=>`<option value="${s}"${s===shipment.shipmentStatus?' selected':''}>${escape(shipmentStatusText[s])}</option>`).join('')}</select></label><label>${'Mã vận đơn'}<input name="trackingNumber" value="${escape(shipment.trackingNumber||'')}" maxlength="100"${shipLock}></label><button class="button compact"${shipLock}>${'Lưu giao nhận'}</button>${shipLocked?`<small class="muted">${'Đơn đã giao: thông tin giao nhận không đổi được nữa.'}</small>`:''}</form>`:'';
+    const shipForm=canShip?`<form id="shipmentForm" class="flow-form"><label>${'Trạng thái giao nhận'}<select name="shipmentStatus">${Object.keys(shipmentStatusText).map(s=>`<option value="${s}"${s===shipment.shipmentStatus?' selected':''}>${escape(shipmentStatusText[s])}</option>`).join('')}</select></label><label>${'Mã vận đơn'}<input name="trackingNumber" value="${escape(shipment.trackingNumber||'')}" maxlength="100"></label><button class="button compact">${'Lưu giao nhận'}</button></form>`:'';
     const panel=detailPanel('orderManage',`<h2>${'Xử lý đơn hàng'}</h2><div class="profile-grid">${stepForm}${shipForm}</div>`);
     panel.querySelector('#orderStatusForm')?.addEventListener('submit',async e=>{
       e.preventDefault();
@@ -345,12 +390,6 @@
       e.preventDefault();
       const form=new FormData(e.target);
       const body={shipmentStatus:form.get('shipmentStatus'),trackingNumber:form.get('trackingNumber')};
-      if(body.shipmentStatus==='RETURNED'){
-        // a return cancels the order and puts the bikes back on sale: asked for like a cancellation, with the reason
-        const reason=await askCancelReason('Hoàn trả sẽ hủy đơn hàng và trả xe về kho. Nhập lý do hoàn trả để xác nhận','Vui lòng nhập lý do hoàn trả.');
-        if(reason===null)return;
-        body.reason=reason;
-      }
       try{await send(`/api/v1/manager/orders/${order.id}/shipment`,'PATCH',body);tell('Đã cập nhật thông tin giao nhận.');await load()}catch(err){tell(err.message,true)}
     });
   };
@@ -488,7 +527,7 @@
   };
   // Typing in a search box starts several requests; only the newest one may draw, or a slow earlier answer would replace it.
   let loadSeq=0;
-  const load=async()=>{if(!api){loading.hidden=true;empty.hidden=true;return}const seq=++loadSeq;loading.hidden=false;empty.hidden=true;try{const data=await get(withFilters(api));if(seq!==loadSeq)return;if(page==='/customer/orders')instalmentOf=await get('/api/v1/installments/mine').then(list=>Object.fromEntries((list||[]).map(a=>[a.orderId,a])),()=>({}));if(secondaryApi)renderPromotions(await get(secondaryApi));if(mode==='dashboard'){renderMetrics(data);if(page==='/manager/reports'){document.querySelector('#panel-title').textContent='Doanh thu theo kỳ';renderTable(data?.breakdown||[]);renderRevenueChart(data?.breakdown||[]);let extra=document.querySelector('#report-products');if(!extra){extra=document.createElement('section');extra.id='report-products';extra.className='data-panel report-products';document.querySelector('.work-main').appendChild(extra)}extra.innerHTML=`<div class="report-columns"><div><p class="eyebrow">${'Sản phẩm'}</p><h2>${'Sản phẩm bán chạy'}</h2>${reportList(data?.topProducts||[])}</div><div><p class="eyebrow">${'Tồn kho'}</p><h2>${'Sản phẩm bán chậm'}</h2>${reportList(data?.slowProducts||[])}</div></div>`;return}const rows=page==='/admin'?(data?.auditLogs||[]):page==='/manager'?(data?.recentOrders||[]):data;document.querySelector('#panel-title').textContent=page==='/admin'?'Nhật ký hoạt động gần đây':'Đơn hàng gần đây';renderTable(Array.isArray(rows)?rows:[])}else if(mode==='profile'){loading.hidden=true;renderProfile(data||{});renderTable([])}else if(mode==='detail'){document.querySelector('#panel-title').textContent='Thông tin đơn hàng';renderTable([data]);renderTimeline(data);renderOrderItems(data);renderPricing(data);renderDelivery(data.shipment);renderManagerControls(data);renderUnitsForm(data);renderPickupDeadline(data);renderCancellation(data);renderDocuments(data)}else if(page==='/favorites'){document.querySelector('#panel-title').textContent='Xe bạn đã lưu';renderFavorites(data)}else{document.querySelector('#panel-title').textContent=mode==='inventory'?'Danh mục xe và tồn kho':mode==='pricing'?'Quy tắc giá hiện hành':'Danh sách';
+  const load=async()=>{if(!api){loading.hidden=true;empty.hidden=true;return}const seq=++loadSeq;loading.hidden=false;empty.hidden=true;try{const data=await get(withFilters(api));if(seq!==loadSeq)return;if(page==='/manager/orders'||page.startsWith('/manager/orders/')){bulkReviews=await get('/api/v1/manager/orders/bulk-reviews');if(seq!==loadSeq)return;}if(page==='/customer/orders')instalmentOf=await get('/api/v1/installments/mine').then(list=>Object.fromEntries((list||[]).map(a=>[a.orderId,a])),()=>({}));if(secondaryApi)renderPromotions(await get(secondaryApi));if(mode==='dashboard'){renderMetrics(data);if(page==='/manager/reports'){document.querySelector('#panel-title').textContent='Doanh thu theo kỳ';renderTable(data?.breakdown||[]);renderRevenueChart(data?.breakdown||[]);let extra=document.querySelector('#report-products');if(!extra){extra=document.createElement('section');extra.id='report-products';extra.className='data-panel report-products';document.querySelector('.work-main').appendChild(extra)}extra.innerHTML=`<div class="report-columns"><div><p class="eyebrow">${'Sản phẩm'}</p><h2>${'Sản phẩm bán chạy'}</h2>${reportList(data?.topProducts||[])}</div><div><p class="eyebrow">${'Tồn kho'}</p><h2>${'Sản phẩm bán chậm'}</h2>${reportList(data?.slowProducts||[])}</div></div>`;return}const rows=page==='/admin'?(data?.auditLogs||[]):page==='/manager'?(data?.recentOrders||[]):data;document.querySelector('#panel-title').textContent=page==='/admin'?'Nhật ký hoạt động gần đây':'Đơn hàng gần đây';renderTable(Array.isArray(rows)?rows:[])}else if(mode==='profile'){loading.hidden=true;renderProfile(data||{});renderTable([])}else if(mode==='detail'){document.querySelector('#panel-title').textContent='Thông tin đơn hàng';renderTable([data]);renderTimeline(data);renderOrderItems(data);renderPricing(data);renderDelivery(data.shipment);renderManagerControls(data);renderBulkReview(data);renderUnitsForm(data);renderPickupDeadline(data);renderCancellation(data);renderDocuments(data)}else if(page==='/favorites'){document.querySelector('#panel-title').textContent='Xe bạn đã lưu';renderFavorites(data)}else{document.querySelector('#panel-title').textContent=mode==='inventory'?'Danh mục xe và tồn kho':mode==='pricing'?'Quy tắc giá hiện hành':'Danh sách';
 // the last row of the last page was just moved on: step back one page instead of showing an empty table
 const pageNow=Number(filterQuery.get('page')||0);
 if(page==='/manager/warranty'&&Array.isArray(data)&&!data.length&&pageNow>0){if(pageNow>1)filterQuery.set('page',String(pageNow-1));else filterQuery.delete('page');return load()}
@@ -509,6 +548,14 @@ renderTable(clientFiltered(data));renderWarrantyPager(data)}}catch(err){loading.
   }
   document.querySelector('#refresh')?.addEventListener('click',load);document.querySelector('#logout')?.addEventListener('click',async()=>{try{await send('/api/v1/auth/logout','POST')}finally{location.href='/'}});
   table?.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b)return;const id=b.dataset.id;try{if(b.dataset.action==='pay-vnpay'){b.disabled=true;try{const payment=await send('/api/v1/payments/vnpay/create','POST',{orderId:Number(id)});location.href=payment.paymentUrl}finally{b.disabled=false}return}if(b.dataset.action==='confirm-payment')await send(`/api/v1/manager/payments/${id}/confirm`,'PATCH',{});else if(b.dataset.action==='refund-payment'){const note=await window.KineticDialog.prompt('Ghi chú hoàn tiền (mã giao dịch hoàn, ngày chuyển...)');if(note===null)return;await send(`/api/v1/manager/payments/${id}/refund`,'PATCH',{note})}else if(b.dataset.action==='stock'){if(b.dataset.slug&&window.KineticStock){const detail=await get(`/api/v1/products/${encodeURIComponent(b.dataset.slug)}`);if((detail.variants||[]).length){await window.KineticStock.open(detail,send,tell);await load();return}}const quantityAnswer=await window.KineticDialog.prompt('Nhập số lượng tồn kho mới',{initial:b.dataset.stock,multiline:false,inputMode:'numeric'});if(quantityAnswer===null||!quantityAnswer.trim())return;const stockQuantity=Number(quantityAnswer);if(!Number.isInteger(stockQuantity)||stockQuantity<0)return;const note=await window.KineticDialog.prompt('Lý do thay đổi (có thể để trống)');if(note===null)return;await send(`/api/v1/manager/products/${id}/stock`,'PATCH',{stockQuantity,note:note.trim()})}else if(b.dataset.action==='stock-history'){await window.KineticStock.history({id:Number(id),name:b.dataset.name||''});return}else if(b.dataset.action==='account-status'){const status=b.dataset.status==='ACTIVE'?'INACTIVE':'ACTIVE';await send(`/api/v1/admin/accounts/${id}/status`,'PATCH',{status})}else if(b.dataset.action==='pricing'){const code=b.dataset.code||'';const answer=await window.KineticDialog.prompt(pricingPrompt(code),{initial:b.dataset.amount,multiline:false,inputMode:'decimal'});if(answer===null||!answer.trim())return;const amount=pricingAmount(code,answer);if(amount===null){tell('Giá trị không hợp lệ.',true);return}await send(`/api/v1/admin/pricing-rules/${id}`,'PATCH',{amount,status:b.dataset.status})}else if(b.dataset.action==='pricing-status'){if(!await window.KineticDialog.confirm(b.dataset.status==='INACTIVE'?'Bật lại kỳ hạn này cho khách?':'Ngừng kỳ hạn này? Khách sẽ không chọn được kỳ hạn này nữa.',{confirmLabel:b.dataset.status==='INACTIVE'?'Bật lại':'Ngừng',danger:b.dataset.status!=='INACTIVE'}))return;await send(`/api/v1/admin/pricing-rules/${id}`,'PATCH',{amount:Number(b.dataset.amount),status:b.dataset.status==='INACTIVE'?'ACTIVE':'INACTIVE'})}else if(b.dataset.action==='support-status'){const note=await window.KineticDialog.prompt('Ghi chú xử lý (có thể để trống)');if(note===null)return;await send(`/api/v1/manager/support-requests/${id}`,'PATCH',{status:b.dataset.status,staffNote:note})}else if(b.dataset.action==='read')await send(`/api/v1/notifications/${id}/read`,'PATCH',{});else if(b.dataset.action==='cancel-order'){const reason=await askCancelReason('Lý do hủy đơn hàng');if(reason===null)return;await send(`/api/v1/orders/${id}/cancellation-request`,'POST',{reason});tell('Đã hủy đơn hàng.');await load();return}else if(b.dataset.action==='remove-favorite')await send(`/api/v1/favorites/${id}`,'DELETE');else return;tell('Đã cập nhật dữ liệu.');await load()}catch(err){tell(err.message,true)}});
+  document.addEventListener('click',async event=>{
+    const button=event.target.closest('[data-action="verify-bulk"]');
+    if(!button)return;
+    if(!await window.KineticDialog.confirm('Bạn đã liên hệ khách và xác minh nhu cầu mua xe của đơn này?'))return;
+    button.disabled=true;
+    try{await send(`/api/v1/manager/orders/bulk-reviews/${button.dataset.id}/verify`,'PATCH');tell('Đã ghi nhận xác minh.');await load()}
+    catch(error){tell(error.message,true);button.disabled=false}
+  });
   table?.addEventListener('change',async e=>{const s=e.target.closest('[data-action="order-status"]');if(!s||!s.value)return;try{if(await changeOrderStatus(s.dataset.id,s.value))tell('Trạng thái đơn hàng đã cập nhật.');await load()}catch(err){tell(err.message,true)}});
   // Guest orders are attached only after the customer proves they own the account email with an OTP.
   const linkButton=document.querySelector('#link-guest-orders');
