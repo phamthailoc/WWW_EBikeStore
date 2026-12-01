@@ -36,7 +36,7 @@ import com.ebike.dto.order.response.GuestOrderLinkResponse;
 import com.ebike.dto.order.response.OrderResponse;
 import com.ebike.dto.order.response.ShowroomResponse;
 import com.ebike.dto.order.response.VnPayCreatePaymentResponse;
-import com.ebike.service.cart.SessionCartService;
+import com.ebike.service.cart.CartService;
 import com.ebike.service.document.DeliveryResendService;
 import com.ebike.service.document.OrderDocumentService;
 import com.ebike.service.document.PdfFile;
@@ -66,7 +66,7 @@ import org.springframework.web.server.ResponseStatusException;
 class OrderControllersTest {
 
     OrderService orderService = mock(OrderService.class);
-    SessionCartService sessionCart = mock(SessionCartService.class);
+    CartService sessionCart = mock(CartService.class);
     VnPayService vnPay = mock(VnPayService.class);
     MockMvc orders;
     MockMvc payments;
@@ -165,7 +165,7 @@ class OrderControllersTest {
     void createReturns201AndDoesNotTouchTheCartWithoutTheHeader() throws Exception {
         when(orderService.createOrder(any(), any())).thenReturn(orderResponse(1L));
         orders.perform(post("/api/v1/orders").contentType(MediaType.APPLICATION_JSON).content(CREATE_JSON)).andExpect(status().isCreated());
-        verify(sessionCart, never()).removePurchased(any(), any());
+        verify(sessionCart, never()).removePurchased(any(), any(), any());
     }
 
     @Test
@@ -176,7 +176,7 @@ class OrderControllersTest {
             .contentType(MediaType.APPLICATION_JSON).content(CREATE_JSON)).andExpect(status().isCreated());
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<OrderCreateItemRequest>> bought = ArgumentCaptor.forClass(List.class);
-        verify(sessionCart).removePurchased(eq(session), bought.capture());
+        verify(sessionCart).removePurchased(eq(session), bought.capture(), isNull());
         assertThat(bought.getValue()).hasSize(1);
         assertThat(bought.getValue().get(0).quantity()).isEqualTo(2);
     }
@@ -188,15 +188,15 @@ class OrderControllersTest {
             .andExpect(status().isCreated());
         orders.perform(post("/api/v1/orders").header("X-Cart-Checkout", "true").contentType(MediaType.APPLICATION_JSON).content(CREATE_JSON))
             .andExpect(status().isCreated());
-        verify(sessionCart, never()).removePurchased(any(), any());
+        verify(sessionCart, never()).removePurchased(any(), any(), any());
     }
 
     @Test
-    void aCartFailureAfterTheOrderWasPlacedNeverFailsTheRequest() throws Exception {
+    void aCartFailureDoesNotReturnASuccessfulCheckout() throws Exception {
         when(orderService.createOrder(any(), any())).thenReturn(orderResponse(1L));
-        doThrow(new IllegalStateException("session store down")).when(sessionCart).removePurchased(any(), any());
-        orders.perform(post("/api/v1/orders").header("X-Cart-Checkout", "1").contentType(MediaType.APPLICATION_JSON).content(CREATE_JSON))
-            .andExpect(status().isCreated());
+        doThrow(new IllegalStateException("cart store down")).when(sessionCart).removePurchased(any(), any(), any());
+        org.junit.jupiter.api.Assertions.assertThrows(jakarta.servlet.ServletException.class, () ->
+            orders.perform(post("/api/v1/orders").header("X-Cart-Checkout", "1").contentType(MediaType.APPLICATION_JSON).content(CREATE_JSON)));
     }
 
     @Test
@@ -204,7 +204,7 @@ class OrderControllersTest {
         when(orderService.createOrder(any(), any())).thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "sold out"));
         orders.perform(post("/api/v1/orders").header("X-Cart-Checkout", "1").contentType(MediaType.APPLICATION_JSON).content(CREATE_JSON))
             .andExpect(status().isBadRequest());
-        verify(sessionCart, never()).removePurchased(any(), any());
+        verify(sessionCart, never()).removePurchased(any(), any(), any());
     }
 
     @Test
@@ -265,6 +265,18 @@ class OrderControllersTest {
             })
             .contentType(MediaType.APPLICATION_JSON).content("{\"orderId\":5}")).andExpect(status().isOk()).andExpect(jsonPath("$.paymentUrl").value("https://pay"));
         verify(vnPay).createPaymentUrl(eq(new VnPayCreatePaymentRequest(5L, null)), eq("192.0.2.9"), isNull(), eq(false));
+    }
+
+    @Test
+    void localhostIpv6IsSentAsIpv4Loopback() throws Exception {
+        when(vnPay.createPaymentUrl(any(), any(), any(), org.mockito.ArgumentMatchers.anyBoolean())).thenReturn(paymentResponse());
+        for (String address : java.util.List.of("::1", "0:0:0:0:0:0:0:1")) {
+            payments.perform(post("/api/v1/payments/vnpay/create")
+                .with(request -> { request.setRemoteAddr(address); return request; })
+                .contentType(MediaType.APPLICATION_JSON).content("{\"orderId\":5}"))
+                .andExpect(status().isOk());
+        }
+        verify(vnPay, org.mockito.Mockito.times(2)).createPaymentUrl(any(), eq("127.0.0.1"), any(), eq(false));
     }
 
     @Test
@@ -378,22 +390,22 @@ class OrderControllersTest {
 
     @Test
     void readingTheCartNeverStartsASession() throws Exception {
-        when(sessionCart.read(any())).thenReturn(List.of());
+        when(sessionCart.read(any(), any())).thenReturn(List.of());
         var result = cartMvc().perform(get("/api/v1/cart")).andExpect(status().isOk()).andReturn();
         assertThat(result.getRequest().getSession(false)).isNull();
-        verify(sessionCart).read(isNull());
+        verify(sessionCart).read(isNull(), isNull());
     }
 
     @Test
     void replacingTheCartStartsASessionAndReturnsTheCheckedLines() throws Exception {
-        when(sessionCart.replace(any(), any())).thenReturn(List.of(new CartLine(1L, null, 2, "x1")));
+        when(sessionCart.replace(any(), any(), any())).thenReturn(List.of(new CartLine(1L, null, 2, "x1")));
         var result = cartMvc().perform(put("/api/v1/cart").contentType(MediaType.APPLICATION_JSON)
             .content("[{\"id\":1,\"variantId\":null,\"quantity\":2,\"slug\":\"evil\"}]"))
             .andExpect(status().isOk()).andExpect(jsonPath("$[0].slug").value("x1")).andReturn();
         assertThat(result.getRequest().getSession(false)).isNotNull();
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<CartLine>> captor = ArgumentCaptor.forClass(List.class);
-        verify(sessionCart).replace(any(), captor.capture());
+        verify(sessionCart).replace(any(), captor.capture(), any());
         assertThat(captor.getValue()).containsExactly(new CartLine(1L, null, 2, "evil"));
     }
 
@@ -402,19 +414,19 @@ class OrderControllersTest {
         for (String body : new String[] {"nope", "null", "{\"id\":1}", "[1,2]", "[{\"id\":\"x\"}]"}) {
             cartMvc().perform(put("/api/v1/cart").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isBadRequest());
         }
-        verify(sessionCart, never()).replace(any(), any());
+        verify(sessionCart, never()).replace(any(), any(), any());
     }
 
     @Test
     void aBodyOverEightKilobytesIs413() throws Exception {
         String padding = " ".repeat(8193);
         cartMvc().perform(put("/api/v1/cart").contentType(MediaType.APPLICATION_JSON).content("[]" + padding)).andExpect(status().isPayloadTooLarge());
-        verify(sessionCart, never()).replace(any(), any());
+        verify(sessionCart, never()).replace(any(), any(), any());
     }
 
     @Test
     void aBodyOfExactlyEightKilobytesIsStillRead() throws Exception {
-        when(sessionCart.replace(any(), any())).thenReturn(List.of());
+        when(sessionCart.replace(any(), any(), any())).thenReturn(List.of());
         String padded = "[]" + " ".repeat(8190);
         assertThat(padded.length()).isEqualTo(8192);
         cartMvc().perform(put("/api/v1/cart").contentType(MediaType.APPLICATION_JSON).content(padded)).andExpect(status().isOk());
@@ -431,7 +443,7 @@ class OrderControllersTest {
         };
         request.setContent(("[]" + " ".repeat(9000)).getBytes());
         try {
-            controller.replace(request);
+            controller.replace(request, null);
             org.junit.jupiter.api.Assertions.fail("expected 413");
         } catch (ResponseStatusException expected) {
             assertThat(expected.getStatusCode()).isEqualTo(HttpStatus.PAYLOAD_TOO_LARGE);
@@ -447,6 +459,6 @@ class OrderControllersTest {
     void deletingTheCartAnswers204AndDoesNotCreateASession() throws Exception {
         var result = cartMvc().perform(delete("/api/v1/cart")).andExpect(status().isNoContent()).andReturn();
         assertThat(result.getRequest().getSession(false)).isNull();
-        verify(sessionCart).clear(isNull());
+        verify(sessionCart).clear(isNull(), isNull());
     }
 }
