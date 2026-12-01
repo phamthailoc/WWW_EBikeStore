@@ -71,6 +71,21 @@ class ProductEntitiesTest {
     }
 
     @Test
+    void searchTextAlsoCoversCategoryAndBrand() {
+        Product product = new Product();
+        product.setName("Amy");
+        product.setDescription("Nhẹ");
+        Category category = new Category();
+        category.setName("Xe máy điện");
+        product.setCategory(category);
+        ProductSpecification specification = new ProductSpecification();
+        specification.setBrand("DIBAO");
+        product.setSpecification(specification);
+        ReflectionTestUtils.invokeMethod(product, "onCreate");
+        assertThat(product.getSearchText()).isEqualTo("amy nhe xe may dien dibao");
+    }
+
+    @Test
     void updateCallbackRefreshesSearchTextAfterANameOrDescriptionChange() {
         Product product = new Product();
         product.setName("Cũ");

@@ -12,6 +12,7 @@ import com.ebike.dto.product.response.ProductDetailDto;
 import com.ebike.dto.product.response.ProductFilterOptionsDto;
 import com.ebike.dto.product.response.ProductSummaryDto;
 import com.ebike.model.entity.product.BatteryType;
+import com.ebike.model.entity.product.Category;
 import com.ebike.model.entity.product.Product;
 import com.ebike.model.entity.product.ProductImage;
 import com.ebike.model.entity.product.ProductImageStatus;
@@ -94,7 +95,26 @@ class ProductServiceTest {
         stockCatalog();
         list("  Xe ĐIỆN Nhanh  ", null, null, null, null, null, null, null, null, null, null, null);
         String predicate = new SpecRecorder().describe(capturedSpec());
-        assertThat(predicate).contains("like(searchText,%xe dien nhanh%,!)");
+        assertThat(predicate)
+            .contains("like(searchText,%xe%,!)")
+            .contains("like(searchText,%dien%,!)")
+            .contains("like(searchText,%nhanh%,!)");
+    }
+
+    @Test
+    void everyWordOfTheQueryIsSearchedOnItsOwnSoTheOrderDoesNotMatter() {
+        stockCatalog();
+        list("may   Xe", null, null, null, null, null, null, null, null, null, null, null);
+        SpecRecorder recorder = new SpecRecorder();
+        recorder.describe(capturedSpec());
+        assertThat(recorder.calls).contains("like(searchText,%may%,!)", "like(searchText,%xe%,!)");
+        Product saved = new Product();
+        saved.setName("DIBAO Amy");
+        Category category = new Category();
+        category.setName("Xe máy điện");
+        saved.setCategory(category);
+        saved.refreshSearchText();
+        assertThat(saved.getSearchText()).contains("xe").contains("may");
     }
 
     @Test
@@ -212,7 +232,10 @@ class ProductServiceTest {
         org.springframework.test.util.ReflectionTestUtils.invokeMethod(saved, "onCreate"); // the @PrePersist hook fills search_text
         String stored = saved.getSearchText();
         assertThat(recorder.calls).anyMatch(call -> call.startsWith("like(searchText,"));
-        assertThat(stored.contains(searched)).as("'xe dien' should find 'Xe điện Kinetic'").isTrue();
+        for (Object[] args : recorder.rawCalls.get("like")) {
+            String word = ((String) args[1]).replace("%", "");
+            assertThat(stored.contains(word)).as("'xe dien' should find 'Xe điện Kinetic' (word '" + word + "')").isTrue();
+        }
     }
 
     /** The reverse direction works today: typing the accents finds the product (guards against a "fix" that breaks it). */
