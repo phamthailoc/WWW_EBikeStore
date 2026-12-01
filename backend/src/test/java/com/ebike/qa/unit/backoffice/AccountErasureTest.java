@@ -54,7 +54,7 @@ class AccountErasureTest {
     @BeforeEach
     void setUp() {
         erasure = new AccountErasure(addresses, favorites, preferences, notifications, stockAlerts, warranty, rides, installments, users,
-            reviews, encoder, "Asia/Ho_Chi_Minh");
+            reviews, encoder, org.mockito.Mockito.mock(com.ebike.repository.user.UserCartRepository.class), "Asia/Ho_Chi_Minh");
         when(encoder.encode(anyString())).thenAnswer(i -> "ENC(" + i.getArgument(0) + ")");
         user = Fx.user(42L, "tien", "tien@example.com", "CUSTOMER");
         user.setFirstName("Le");

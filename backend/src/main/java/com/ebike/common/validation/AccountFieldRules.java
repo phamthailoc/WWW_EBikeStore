@@ -24,6 +24,16 @@ public final class AccountFieldRules {
     private AccountFieldRules() {
     }
 
+    /** Optional Vietnamese phone number, matching the checkout form; blank clears a saved number. */
+    public static String optionalPhoneNumber(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String phone = raw.trim();
+        if (!phone.matches("0[0-9]{9,10}")) {
+            throw bad("Số điện thoại phải bắt đầu bằng 0 và gồm 10 hoặc 11 chữ số.");
+        }
+        return phone;
+    }
+
     public static boolean isValidEmail(String email) {
         return email != null && email.length() <= MAX_EMAIL_LENGTH && EMAIL.matcher(email).matches();
     }

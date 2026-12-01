@@ -42,6 +42,17 @@ public class ThemeModelAdvice {
         return homeOf(SecurityContextHolder.getContext().getAuthentication());
     }
 
+    @ModelAttribute("accountDisplayName")
+    public String accountDisplayName() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (homeOf(authentication) == null) return null;
+        return users.findByUsername(authentication.getName())
+            .or(() -> users.findByEmail(authentication.getName()))
+            .map(user -> java.util.stream.Stream.of(user.getFirstName(), user.getLastName())
+                .filter(value -> value != null && !value.isBlank()).collect(java.util.stream.Collectors.joining(" ")))
+            .filter(name -> !name.isBlank()).orElse(authentication.getName());
+    }
+
     static String homeOf(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated() || authentication instanceof AnonymousAuthenticationToken) return null;
         boolean admin = authentication.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));

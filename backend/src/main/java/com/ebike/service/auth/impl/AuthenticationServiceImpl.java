@@ -173,6 +173,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         // only the fields that were sent are checked and changed; a name that was sent must not be blank
         String firstName = isUnchanged(request.firstName(), user.getFirstName()) ? null : AccountFieldRules.requiredName(request.firstName(), "Họ");
         String lastName = isUnchanged(request.lastName(), user.getLastName()) ? null : AccountFieldRules.requiredName(request.lastName(), "Tên");
+        String phoneNumber = AccountFieldRules.optionalPhoneNumber(request.phoneNumber());
         String requestedEmail = trimToNull(request.email());
         String normalizedEmail = requestedEmail == null || requestedEmail.equalsIgnoreCase(user.getEmail()) ? null : AccountFieldRules.email(requestedEmail);
         if (normalizedEmail != null && !normalizedEmail.equalsIgnoreCase(user.getEmail())) {
@@ -193,6 +194,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         }
         if (lastName != null) {
             user.setLastName(lastName);
+        }
+        if (request.phoneNumber() != null) {
+            user.setPhoneNumber(phoneNumber);
         }
         User savedUser = userRepository.save(user);
         return toUserProfileResponse(savedUser);
@@ -297,7 +301,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             user.getActive(),
             user.getVerified(),
             extractRoleNames(user),
-            permissionService.resolvePermissionCodes(user)
+            permissionService.resolvePermissionCodes(user),
+            user.getPhoneNumber()
         );
     }
 

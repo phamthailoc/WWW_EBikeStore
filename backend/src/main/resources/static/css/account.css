@@ -1,0 +1,67 @@
+/* Shared shopping header and the customer's private navigation. */
+.storefront-top .actions .header-search { order: 0; }
+.storefront-top .actions .cart-link { order: 1; }
+.storefront-top .actions .notif-link { order: 2; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 42px; min-height: 42px; padding: 0; border-radius: 50%; font-size: 23px; }
+.storefront-top .notif-link:hover { background: var(--surface-2); }
+.storefront-top .notif-badge { position: absolute; top: 0; right: -2px; min-width: 18px; padding: 2px 4px; border-radius: 20px; background: var(--accent); color: var(--accent-ink); text-align: center; font-size: 11px; }
+.storefront-top .notif-badge[hidden] { display: none; }
+.account-dropdown { position: relative; order: 3; }
+.account-dropdown summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 8px 4px 4px; border: 1px solid var(--line); border-radius: 30px; list-style: none; font-size: 14px; font-weight: 600; cursor: pointer; }
+.account-dropdown summary::-webkit-details-marker { display: none; }
+.account-avatar { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 20px; }
+.account-name { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-dropdown-panel { position: absolute; top: calc(100% + 10px); right: 0; z-index: 100; width: 244px; padding: 8px; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); background: var(--surface); }
+.account-dropdown-panel p { margin: 6px 10px 10px; color: var(--muted); font-size: 12px; }
+.account-dropdown-panel a, .account-dropdown-panel button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px; border: 0; border-radius: 10px; background: none; color: var(--ink); text-align: left; font: 500 14px var(--font-body); cursor: pointer; }
+.account-dropdown-panel :is(a, button):hover { background: var(--surface-2); }
+.account-dropdown-panel i { font-size: 20px; }
+.account-dropdown-panel button { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }
+.storefront-top .actions > .theme-toggle { order: 5; }
+.storefront-top .actions > :is(.login, .register-link, .account-link) { order: 3; }
+body .customer-menu, body.workspace[data-role="customer"] .customer-menu { display: block; width: min(1340px, calc(100% - 40px)); margin: 24px auto 0; padding: 8px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
+.customer-menu .customer-menu-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.customer-menu .customer-menu-group a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.customer-menu .customer-menu-group a.active { color: var(--accent-ink); background: var(--accent); }
+.customer-menu .customer-menu-group a:hover { color: var(--ink); background: var(--surface-2); }
+.customer-menu i { font-size: 19px; }
+
+/* The order queue fits the available width; actions stay with each order. */
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table { width: 100%; min-width: 0; table-layout: fixed; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table :is(th, td) { min-width: 0; white-space: normal; overflow-wrap: anywhere; padding: 16px 10px; vertical-align: top; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table :is(th, td):nth-child(1) { width: 23%; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table :is(th, td):nth-child(2) { width: 20%; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table :is(th, td):nth-child(3) { width: 12%; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table :is(th, td):nth-child(4) { width: 13%; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table :is(th, td):nth-child(5) { width: 16%; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table :is(th, td):last-child { width: 16%; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table .product-action { display: flex; flex-direction: column; align-items: stretch; min-width: 0; gap: 7px; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table .table-action { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.order-cell { display: grid; gap: 6px; }
+.order-cell small { color: var(--muted); font-size: 12px; }
+.order-cell a { color: var(--accent-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.order-state { display: inline-flex; border-radius: 8px; padding: 4px 7px; background: var(--surface-2); font-size: 13px; font-weight: 500; }
+.order-state-paid, .order-state-delivered { color: var(--accent-text); }
+body[data-page="/manager/payments"] #data-table :is(th, td):nth-child(1) { width: 22%; }
+body[data-page="/manager/payments"] #data-table :is(th, td):nth-child(2) { width: 12%; }
+body[data-page="/manager/payments"] #data-table :is(th, td):nth-child(3) { width: 17%; }
+body[data-page="/manager/payments"] #data-table :is(th, td):nth-child(4) { width: 17%; }
+body[data-page="/manager/payments"] #data-table :is(th, td):nth-child(5) { width: 18%; }
+body[data-page="/manager/payments"] #data-table :is(th, td):last-child { width: 14%; }
+@media (max-width: 1280px) {
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table, body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table tbody { display: block; }
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table thead { display: none; }
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table td:nth-child(n) { display: block; width: auto; padding: 0; border: 0; }
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table td::before { content: attr(data-label); display: block; margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table td:last-child { grid-column: 1 / -1; }
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table .product-action { flex-direction: row; flex-wrap: wrap; }
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table .table-action { width: auto; min-height: 40px; }
+}
+@media (max-width: 720px) {
+  .storefront-top .actions { gap: 8px; }
+  .storefront-top .actions .header-search { order: 9; flex: 1 1 100%; width: 100%; }
+  .storefront-top .account-name { display: none; }
+  body.workspace[data-role="customer"] .storefront-top nav { display: flex; }
+  .customer-menu .customer-menu-group a { flex: 1 1 auto; padding-inline: 10px; font-size: 13px; }
+  .account-dropdown-panel { max-width: calc(100vw - 32px); }
+}

@@ -42,10 +42,13 @@ public class AuthController {
     private final AuthenticationService authenticationService;
 
     private final com.ebike.service.user.OwnAccountService ownAccountService;
+    private final com.ebike.service.cart.CartService carts;
 
-    public AuthController(AuthenticationService authenticationService, com.ebike.service.user.OwnAccountService ownAccountService) {
+    public AuthController(AuthenticationService authenticationService, com.ebike.service.user.OwnAccountService ownAccountService,
+                          com.ebike.service.cart.CartService carts) {
         this.authenticationService = authenticationService;
         this.ownAccountService = ownAccountService;
+        this.carts = carts;
     }
 
     /** A customer erases their own account and is signed out. */
@@ -82,8 +85,11 @@ public class AuthController {
             httpServletRequest.getRemoteAddr(),
             httpServletRequest.getHeader("User-Agent")
         );
+        String cartNotice = carts.mergeGuestOnLogin(httpServletRequest.getSession(false), authResponse.username());
+        authResponse = new AuthResponse(authResponse.userId(), authResponse.username(), authResponse.email(),
+            authResponse.fullName(), authResponse.token(), authResponse.roles(), cartNotice);
         attachAuthCookie(httpServletResponse, authResponse.token());
-        // a new session id after signing in; the cart of the visitor goes with the session
+        // A new session ID after signing in; the guest cart is now merged into the account's database cart.
         if (httpServletRequest.getSession(false) != null) {
             httpServletRequest.changeSessionId();
         }

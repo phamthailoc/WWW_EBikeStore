@@ -317,8 +317,8 @@ class WebControllersTest {
     void customerMenuHasOnlyCustomerPages() {
         Model model = open("/customer/orders", "ROLE_CUSTOMER", "profile:view");
         assertThat(model.getAttribute("workspaceRole")).isEqualTo("customer");
-        assertThat(hrefs(model)).containsExactly("/customer", "/customer/orders", "/customer/payments", "/customer/notifications",
-            "/customer/warranty", "/customer/test-rides", "/customer/profile", "/favorites");
+        assertThat(hrefs(model)).containsExactly("/customer/orders", "/favorites", "/customer/test-rides",
+            "/customer/warranty", "/customer/profile");
         assertThat(model.getAttribute("api")).isEqualTo("/api/v1/orders");
     }
 
@@ -344,7 +344,7 @@ class WebControllersTest {
         Model manager = open("/manager", "product:manage-stock");
         List<String> hrefs = hrefs(manager);
         assertThat(hrefs.indexOf("/manager/stock-receipts")).isEqualTo(hrefs.indexOf("/manager/inventory") + 1);
-        Model customer = open("/customer", "product:manage-stock");
+        Model customer = open("/customer/orders", "product:manage-stock");
         assertThat(hrefs(customer)).doesNotContain("/manager/stock-receipts");
         Model admin = open("/admin", "product:manage-stock");
         List<String> adminLinks = hrefs(admin);

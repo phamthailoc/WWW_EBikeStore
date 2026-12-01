@@ -3,6 +3,7 @@
   const LEGACY_KEY = 'kinetic_cart'; // the cart used to live in localStorage; a leftover one is moved to the session once
   const ENDPOINT = '/api/v1/cart';
   let current = [];
+  let cartOwner = null;
   const key = item => `${item.id}:${item.variantId || ''}`;
   // THE price format of the whole site (storefront and workspace): vi-VN grouping, no decimals, e.g. "16.800.000 ₫".
   const money = value => `${new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 0}).format(Number(value) || 0)} ₫`;
@@ -16,7 +17,7 @@
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const safeImage = value => typeof value === 'string' && /^(\/[^/]|https?:\/\/)/.test(value) ? value : '/images/hero-fallback.svg';
   const normalize = items => Array.isArray(items) ? items.filter(i => i && Number.isInteger(Number(i.id)) && Number(i.id) > 0).slice(0, 20).map(i => ({...i, id:Number(i.id), variantId:i.variantId ? Number(i.variantId) : null, quantity:Math.max(1, Math.min(10, Math.trunc(Number(i.quantity) || 1)))})) : [];
-  // The cart is kept in the server-side session; this page holds a copy that read() returns at once. Wait for ready before the first read().
+  // The server selects the account's database cart or a guest session cart. This page holds a current copy.
   function read() { return current.map(item => ({...item})); }
   let queue = Promise.resolve();
   let writeGen = 0;   // counts local changes: an answer from the server is adopted only when nothing newer has happened since it was asked
@@ -68,7 +69,7 @@
       let legacy = [];
       try { legacy = normalize(JSON.parse(localStorage.getItem(LEGACY_KEY) || '[]')); } catch { legacy = []; }
       if (legacy.length) {
-        if (!lines.length) { try { lines = await request(ENDPOINT, legacy.map(lineOf), 'PUT'); } catch { /* the old lines are dropped */ } }
+        if (!lines.length && cartOwner === 'guest') { try { lines = await request(ENDPOINT, legacy.map(lineOf), 'PUT'); } catch { /* the old lines are dropped */ } }
         try { localStorage.removeItem(LEGACY_KEY); } catch { /* ignore */ }
       }
       adopt(lines, legacy);
@@ -89,7 +90,8 @@
     await write(items);
   }
   async function request(url, data, method, extraHeaders) {
-    const response = await fetch(url, {credentials:'same-origin', method:method || (data === undefined ? 'GET' : 'POST'), headers:{Accept:'application/json', ...(data === undefined ? {} : {'Content-Type':'application/json'}), ...(extraHeaders || {})}, ...(data === undefined ? {} : {body:JSON.stringify(data)})});
+    const response = await fetch(url, {credentials:'same-origin', method:method || (data === undefined ? 'GET' : 'POST'), headers:{Accept:'application/json', ...(data === undefined ? {} : {'Content-Type':'application/json'}), ...(url === ENDPOINT && (data !== undefined || method === 'DELETE') && cartOwner ? {'X-Cart-Owner':cartOwner} : {}), ...(extraHeaders || {})}, ...(data === undefined ? {} : {body:JSON.stringify(data)})});
+    if (response.ok && url === ENDPOINT && data === undefined) cartOwner = response.headers.get('X-Cart-Owner');
     const body = await response.json().catch(() => null);
     if (response.status === 204) return null;
     if (!response.ok) { const error = Error(body?.detail || body?.message || body?.error || `${'Yêu cầu thất bại ('}${response.status}).`); error.status = response.status; throw error; }
@@ -106,7 +108,7 @@
       const variant = product?.variants?.find(v => Number(v.id) === Number(item.variantId));
       if (!product || (item.variantId && !variant)) return {...item, stock:0, unavailable:true};
       const stock = Math.min(Number(product.stockQuantity || 0), variant ? Number(variant.stockQuantity || 0) : Infinity);
-      return {...item, name:product.name, image:variant?.imageUrl || product.images?.[0], colorName:variant?.colorName || '', price:Number(product.discountPrice ?? product.price) + Number(variant?.additionalPrice || 0), stock, unavailable:false};
+      return {...item, name:product.name, vehicleType:product.specification?.vehicleType||null, image:variant?.imageUrl || product.images?.[0], colorName:variant?.colorName || '', price:Number(product.discountPrice ?? product.price) + Number(variant?.additionalPrice || 0), stock, unavailable:false};
     });
   }
   function updateHeader() {
@@ -122,6 +124,16 @@
       if (actions) actions.prepend(link); else header.append(link);
     });
     updateHeader();
+    try {
+      const message=sessionStorage.getItem('kinetic_cart_notice');
+      if(message){
+        sessionStorage.removeItem('kinetic_cart_notice');
+        const notice=document.createElement('p');
+        notice.className='cart-merge-notice';notice.setAttribute('role','status');notice.textContent=message+' ';
+        const review=document.createElement('a');review.href='/cart';review.textContent='Xem giỏ hàng';notice.appendChild(review);
+        document.querySelector('main')?.prepend(notice);
+      }
+    } catch { /* storage is optional; the server cart is already saved */ }
   }
   window.KineticCart = {read, write, add, key, limit, money, VEHICLE_TYPES, BATTERY_TYPES, vehicleTypeText, batteryTypeText, plainNumber, escape, safeImage, request, refresh, ready, reload, idle: () => pending === 0};
   window.addEventListener('kinetic:cart', updateHeader);

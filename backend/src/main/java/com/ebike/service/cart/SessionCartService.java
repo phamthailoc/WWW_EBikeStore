@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * The shopping cart lives in the visitor's HTTP session on the server (guests and customers alike). Only the bike, the colour and the quantity are kept:
+ * The guest cart lives in the visitor's HTTP session. CartService also reuses this catalogue validation for account carts. Only the bike, colour and quantity are kept:
  * prices and stock are read again from the catalogue when the cart is shown and when the order is placed, so a cart can never carry an old price.
  */
 @Service

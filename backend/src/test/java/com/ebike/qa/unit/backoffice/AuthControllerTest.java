@@ -39,12 +39,13 @@ class AuthControllerTest {
 
     AuthenticationService auth = mock(AuthenticationService.class);
     OwnAccountService own = mock(OwnAccountService.class);
+    com.ebike.service.cart.CartService carts = mock(com.ebike.service.cart.CartService.class);
     AuthController controller;
     MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        controller = new AuthController(auth, own);
+        controller = new AuthController(auth, own, carts);
         ReflectionTestUtils.setField(controller, "jwtExpirationMs", 3_600_000L);
         ReflectionTestUtils.setField(controller, "secureCookie", true);
         ReflectionTestUtils.setField(controller, "sameSite", "Strict");
@@ -132,9 +133,10 @@ class AuthControllerTest {
 
     @Test
     void profile_alwaysReadsTheSignedInAccount_notAParameter() throws Exception {
-        when(auth.getProfile("tien")).thenReturn(new UserProfileResponse(1L, "tien", "t@x.com", "A", "B", true, true, Set.of("CUSTOMER"), Set.of()));
+        when(auth.getProfile("tien")).thenReturn(new UserProfileResponse(1L, "tien", "t@x.com", "A", "B", true, true, Set.of("CUSTOMER"), Set.of(), "0901234567"));
         mvc.perform(get("/api/v1/auth/profile").param("usernameOrEmail", "victim").principal(Fx.auth("tien")))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.username").value("tien"));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.username").value("tien"))
+            .andExpect(jsonPath("$.phoneNumber").value("0901234567"));
         verify(auth).getProfile("tien");
         verify(auth, never()).getProfile("victim");
     }
@@ -144,6 +146,17 @@ class AuthControllerTest {
         mvc.perform(put("/api/v1/auth/profile").contentType(MediaType.APPLICATION_JSON).content("{}"))
             .andExpect(status().isUnauthorized());
         verify(auth, never()).updateProfile(any(), any());
+    }
+
+    @Test
+    void loginMergesTheGuestCartAndReturnsTheMergeNotice() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        when(auth.login(any(), any(), any())).thenReturn(new AuthResponse(1L, "tien", "t@x.com", "Tien", "jwt", Set.of("CUSTOMER")));
+        when(carts.mergeGuestOnLogin(session, "tien")).thenReturn("merged");
+        mvc.perform(post("/api/v1/auth/login").session(session).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"usernameOrEmail\":\"tien\",\"password\":\"pass12345\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.cartNotice").value("merged"));
+        verify(carts).mergeGuestOnLogin(session, "tien");
     }
 
     @Test

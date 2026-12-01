@@ -53,7 +53,10 @@ public class VnPayController {
     private String resolveClientIp(HttpServletRequest request) {
         // Never read X-Forwarded-For / X-Real-IP: any client can forge them. Behind a trusted proxy, Tomcat
         // (server.forward-headers-strategy=native in the prod profile) already puts the real client address here.
-        return request.getRemoteAddr();
+        String address = request.getRemoteAddr();
+        // Windows may resolve localhost to IPv6. Use the IPv4 loopback for local sandbox payments.
+        if ("::1".equals(address) || "0:0:0:0:0:0:0:1".equals(address)) return "127.0.0.1";
+        return address;
     }
 
     private boolean isBackOffice(Authentication authentication) {

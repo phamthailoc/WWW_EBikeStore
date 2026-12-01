@@ -17,6 +17,11 @@ import org.springframework.data.repository.query.Param;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
+    @EntityGraph(attributePaths = {"user", "shipment", "items", "items.product", "items.product.specification"})
+    @Query("select distinct o from Order o where o.createdAt >= :from and o.createdAt <= :until "
+        + "and o.status <> com.ebike.model.entity.order.OrderStatus.CANCELLED")
+    List<Order> findForBulkReview(@Param("from") LocalDateTime from, @Param("until") LocalDateTime until);
+
     boolean existsByUserIdAndStatusIn(Long userId, Collection<OrderStatus> statuses);
 
     /** True when the customer has had the product delivered, which is what entitles them to review it. */

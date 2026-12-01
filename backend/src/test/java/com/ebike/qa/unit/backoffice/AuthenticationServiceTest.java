@@ -548,6 +548,40 @@ class AuthenticationServiceTest {
     }
 
     @Test
+    void profilePhoneIsSavedReturnedAndKeptWhenOtherFieldsAreUpdated() {
+        User user = customer();
+        when(users.findByUsername("tien")).thenReturn(Optional.of(user));
+        var saved = service.updateProfile("tien", new UpdateProfileRequest(null, null, null, null, " 0901234567 "));
+        assertThat(saved.phoneNumber()).isEqualTo("0901234567");
+        assertThat(service.getProfile("tien").phoneNumber()).isEqualTo("0901234567");
+        service.updateProfile("tien", new UpdateProfileRequest("New", null, null));
+        assertThat(user.getPhoneNumber()).isEqualTo("0901234567");
+    }
+
+    @Test
+    void blankPhoneClearsTheOptionalProfileNumber() {
+        User user = customer();
+        user.setPhoneNumber("0901234567");
+        when(users.findByUsername("tien")).thenReturn(Optional.of(user));
+        assertThat(service.updateProfile("tien", new UpdateProfileRequest(null, null, null, null, " ")).phoneNumber()).isNull();
+        assertThat(user.getPhoneNumber()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"123", "abcdefghij", "1901234567", "090123456789", "+84901234567"})
+    void malformedPhoneDoesNotChangeTheProfile(String phone) {
+        User user = customer();
+        user.setPhoneNumber("0901234567");
+        String originalName = user.getFirstName();
+        when(users.findByUsername("tien")).thenReturn(Optional.of(user));
+        assertThatThrownBy(() -> service.updateProfile("tien", new UpdateProfileRequest("Changed", null, null, null, phone)))
+            .satisfies(error -> assertStatus(error, HttpStatus.BAD_REQUEST));
+        assertThat(user.getPhoneNumber()).isEqualTo("0901234567");
+        assertThat(user.getFirstName()).isEqualTo(originalName);
+        verify(users, never()).save(any());
+    }
+
+    @Test
     void updateProfile_emailTakenByAnotherAccount_is409_andEmailUnchanged() {
         User u = customer();
         when(users.findByEmail("tien")).thenReturn(Optional.empty());

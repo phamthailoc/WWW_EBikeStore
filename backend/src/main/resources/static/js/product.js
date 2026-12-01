@@ -155,9 +155,5 @@
       .catch(()=>{})
       .then(finishWanted);
   }else finishWanted();
-  document.querySelector('#addCompare').onclick=()=>{
-    let ids=[];try{ids=JSON.parse(localStorage.getItem('kinetic_compare')||'[]')}catch{}
-    if(!ids.includes(item.id))ids.push(item.id);
-    localStorage.setItem('kinetic_compare',JSON.stringify(ids.slice(0,4)));location.href='/compare';
-  };
+
 })();

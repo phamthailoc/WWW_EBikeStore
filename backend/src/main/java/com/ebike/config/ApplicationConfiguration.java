@@ -14,7 +14,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
 @org.springframework.scheduling.annotation.EnableScheduling
-@EnableConfigurationProperties({S3StorageProperties.class, VnPayProperties.class, GeminiChatProperties.class, PdfKnowledgeProperties.class})
+@EnableConfigurationProperties({VnPayProperties.class, GeminiChatProperties.class, PdfKnowledgeProperties.class})
 public class ApplicationConfiguration {
 
     @Bean

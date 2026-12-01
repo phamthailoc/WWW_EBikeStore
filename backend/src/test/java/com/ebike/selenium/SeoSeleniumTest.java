@@ -187,7 +187,7 @@ class SeoSeleniumTest extends StorefrontSeleniumTest {
             assertNull(meta("meta[name='robots']"), open + " may be indexed");
             assertEquals(open, pathOf(canonical()).isEmpty() ? "/" : pathOf(canonical()), open + " is its own canonical address");
         }
-        for (String closed : List.of("/login", "/signup", "/cart", "/checkout", "/favorites", "/compare", "/customer")) {
+        for (String closed : List.of("/login", "/signup", "/cart", "/checkout", "/favorites", "/customer")) {
             driver.get(baseUrl + closed);
             Object robots = js("const e=document.querySelector('meta[name=robots]');return e?e.getAttribute('content'):null");
             assertTrue(robots != null && robots.toString().contains("noindex"), closed + " asks not to be indexed (robots=" + robots + ") " + driver.getCurrentUrl());
