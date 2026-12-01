@@ -6,7 +6,7 @@
 
 **Mục tiêu:** sửa toàn bộ lỗi trong `QA/BAO_CAO_KIEM_THU.md` (1 Critical, 6 High, ~30 Medium, ~20 Low) để 75 test `bug_*` chuyển xanh, không làm đỏ test nào khác.
 
-**Cách làm:** test `bug_*` có sẵn chính là bước "test đỏ" của TDD. Mỗi batch: Sonnet sửa code tới khi các `bug_*` của batch xanh → đổi tên `bug_` → `regression_` và bỏ `@Tag("bug")` (giữ nguyên assertion) → chạy toàn bộ unit → Opus review → Sonnet sửa theo review → Opus xác nhận → PR. Lỗi chưa có test (`M-10`, `M-11`, `M-19`…) thì Sonnet **viết test đỏ trước** trong `backend/src/test/java/com/ebike/qa/unit/...` rồi mới sửa.
+**Cách làm:** test `bug_*` có sẵn chính là bước "test đỏ" của TDD. Mỗi batch: Sonnet sửa code tới khi các `bug_*` của batch xanh → đổi tên `bug_` → `regression_` và bỏ `@Tag("bug")` (giữ nguyên assertion) → chạy toàn bộ unit → Opus review → Sonnet sửa theo review → Opus xác nhận → PR. Lỗi chưa có test (`M-10`, `M-11`, `M-19`…) thì Sonnet **viết test đỏ trước** trong `App/src/test/java/com/ebike/qa/unit/...` rồi mới sửa.
 
 **Tech stack:** Spring Boot 3 / Java 21, JPA + MariaDB, Thymeleaf + JS thuần (`static/js`, `static/css/taste.css`), JUnit 5 + Mockito, Selenium (Chrome headless).
 
@@ -17,11 +17,11 @@
 - Nhánh gốc: `origin/develop` @ `7dc142a` (đã có QA). **Không** dùng `main` (main là bản cũ 31/10). Brief mỗi agent bắt đầu bằng `git fetch && git switch -c <nhánh> origin/develop` và kiểm tra có thư mục `QA/`.
 - Mỗi batch rebase lên `develop` mới nhất trước khi review (các batch đụng chung `AuthenticationServiceImpl`, `ManagerServiceImpl`).
 - Một agent chạy tại một thời điểm (giới hạn usage, chung `~/.m2`).
-- Maven: `/c/Users/lemin/.m2/wrapper/dists/apache-maven-3.10.0-bin/39q0qgmngdu329psje7bjgne79/apache-maven-3.10.0/bin/mvn`, chạy offline `-o` trong `backend/`.
+- Maven: `/c/Users/lemin/.m2/wrapper/dists/apache-maven-3.10.0-bin/39q0qgmngdu329psje7bjgne79/apache-maven-3.10.0/bin/mvn`, chạy offline `-o` trong `App/`.
 - Không ghi mật khẩu DB, khoá Gemini, khoá VNPay vào file — chỉ qua biến môi trường.
 - Thông báo lỗi trả về client bằng **tiếng Việt**, cùng giọng với thông báo hiện có. Lỗi validate → **400**, không bao giờ 500.
 - Không sửa assertion của test `bug_*`. Nếu Sonnet thấy test sai → báo lại, Opus quyết định.
-- Thay đổi schema: sửa thẳng `backend/database/setup_ebike_database.sql` (file SQL duy nhất, không CHECK constraint) + một file `update_*.sql` nhỏ cho DB đang chạy.
+- Thay đổi schema: sửa thẳng `App/database/setup_ebike_database.sql` (file SQL duy nhất, không CHECK constraint) + một file `update_*.sql` nhỏ cho DB đang chạy.
 - Commit: một dòng tiêu đề ngắn, không trailer Co-Authored-By.
 
 ## Trọng tâm review (Opus kiểm ở mọi batch)

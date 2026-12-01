@@ -59,4 +59,4 @@ __pycache__/
 /QA/tools/mails/
 
 # Uploaded product images
-/backend/uploads/
+/App/uploads/

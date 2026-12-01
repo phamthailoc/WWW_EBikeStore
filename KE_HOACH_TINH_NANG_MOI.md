@@ -63,7 +63,7 @@ Ký hiệu: P1 nên làm trước; P2 làm tiếp nếu còn thời gian; P3 là
 **Làm gì:**
 - `.github/workflows/test.yml` chạy khi mở hoặc cập nhật PR vào `develop`/`main`.
 - Bước 1: `mvn test` (unit test, không cần DB).
-- Bước 2: dịch vụ MariaDB trong workflow, nạp `backend/database/setup_ebike_database.sql`, tạo tài khoản `selenium.manager` / `selenium.admin` bằng một script SQL riêng cho CI (mật khẩu lấy từ GitHub Secrets), khởi động app nền với `APP_RATE_LIMIT_ENABLED=false` và khóa VNPay giả, đợi cổng 8080, rồi chạy Selenium headless (Chrome có sẵn trên runner `ubuntu-latest`).
+- Bước 2: dịch vụ MariaDB trong workflow, nạp `App/database/setup_ebike_database.sql`, tạo tài khoản `selenium.manager` / `selenium.admin` bằng một script SQL riêng cho CI (mật khẩu lấy từ GitHub Secrets), khởi động app nền với `APP_RATE_LIMIT_ENABLED=false` và khóa VNPay giả, đợi cổng 8080, rồi chạy Selenium headless (Chrome có sẵn trên runner `ubuntu-latest`).
 - Lưu ảnh chụp `target/selenium/*.png` và báo cáo surefire làm artifact khi test lỗi.
 - Bỏ qua `ChatbotMemorySeleniumTest` nếu không có secret `GEMINI_AI_KEY`.
 
@@ -171,7 +171,7 @@ Ký hiệu: P1 nên làm trước; P2 làm tiếp nếu còn thời gian; P3 là
 
 **Quyết định sau rà soát:** phiếu tạm tính (xe chưa bàn giao) mang số `TT-<mã đơn>`, phiếu bán hàng chính thức mang số `PBH-<mã đơn>`, để hai bản khác nhau của cùng một đơn không trùng số. Đơn lưu ngôn ngữ của trang lúc đặt hàng (cột `orders.customer_language`, file `update_orders_customer_language.sql`) nên email và PDF gửi khách vãng lai theo ngôn ngữ đó (đơn cũ chưa có thì tiếng Việt); Manager chọn được ngôn ngữ phiếu khi tải. Email bàn giao có hàng đợi riêng, không tự gửi lại, lỗi chỉ ghi log kèm mã đơn; Manager có nút "Gửi lại email phiếu" ở trang đơn (cần quyền cập nhật đơn, tối đa 6 lần mỗi phút, báo ngay nếu máy chủ thư từ chối).
 
-**Việc theo dõi (chưa làm):** thư viện PDF `com.openhtmltopdf` 1.0.10 không còn được bảo trì và không nhận bản vá bảo mật. Cần chuyển sang `io.github.openhtmltopdf` (đòi hỏi PDFBox 3, kéo theo kiểm tra lại `xmpbox`, phông DejaVu và các bài `PdfRendererTest`); ghi lý do hoãn trong comment của `backend/pom.xml`.
+**Việc theo dõi (chưa làm):** thư viện PDF `com.openhtmltopdf` 1.0.10 không còn được bảo trì và không nhận bản vá bảo mật. Cần chuyển sang `io.github.openhtmltopdf` (đòi hỏi PDFBox 3, kéo theo kiểm tra lại `xmpbox`, phông DejaVu và các bài `PdfRendererTest`); ghi lý do hoãn trong comment của `App/pom.xml`.
 
 ---
 
@@ -216,7 +216,7 @@ Kiểm thử (Selenium, `SeoSeleniumTest`; khách chưa đăng nhập, không co
 Giữ cách làm của kế hoạch cũ:
 
 1. Tạo nhánh mới từ `develop` (ví dụ `feat/warranty`); nếu đụng cùng file với nhánh chưa merge thì tách từ nhánh đó.
-2. Thay đổi DB: viết `backend/database/update_<tên>.sql` **và** sửa `setup_ebike_database.sql` cho khớp; ghi vào README cần chạy file nào.
+2. Thay đổi DB: viết `App/database/update_<tên>.sql` **và** sửa `setup_ebike_database.sql` cho khớp; ghi vào README cần chạy file nào.
 3. Chữ mới trên giao diện: thêm khóa vào `messages.properties` và `messages_en.properties`; chữ trong JS bọc `t('...')` và thêm dòng vào `i18n/js-en.json`. `StaffEnglishSeleniumTest` và `CustomerEnglishSeleniumTest` sẽ báo nếu sót.
 4. Viết test Selenium cho luồng chính; chạy cả bộ test trước khi push (app chạy với `APP_RATE_LIMIT_ENABLED=false`).
 5. Commit nhỏ, mỗi commit một ý; mở PR vào `develop` với mô tả tiếng Việt (Tóm tắt / Thay đổi / Kiểm thử / Lưu ý).

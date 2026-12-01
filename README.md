@@ -4,24 +4,24 @@
 
 ## Cấu trúc chính
 
-- `backend/src/main/java/com/ebike/`: mã Java được tổ chức theo các lớp MVC; xem `backend/ARCHITECTURE.md`.
-- `backend/src/main/resources/`: templates Thymeleaf, CSS/JavaScript, ảnh, tài liệu chatbot và cấu hình.
-- `backend/database/`: SQL MariaDB dùng để tạo database mới (`setup_ebike_database.sql`) và cập nhật database đang chạy (`update_*.sql`).
-- `backend/database/catalog/`: hồ sơ nguồn gốc của danh mục xe điện, màu và ảnh đã kiểm tra. Ảnh hiển thị ở `backend/src/main/resources/static/images/catalog/`.
-- `backend/database/setup_ebike_database.sql`: tạo và nạp dữ liệu mẫu cho schema MariaDB `ebike_db`.
+- `App/src/main/java/com/ebike/`: mã Java được tổ chức theo các lớp MVC; xem `App/ARCHITECTURE.md`.
+- `App/src/main/resources/`: templates Thymeleaf, CSS/JavaScript, ảnh, tài liệu chatbot và cấu hình.
+- `App/database/`: SQL MariaDB dùng để tạo database mới (`setup_ebike_database.sql`) và cập nhật database đang chạy (`update_*.sql`).
+- `App/database/catalog/`: hồ sơ nguồn gốc của danh mục xe điện, màu và ảnh đã kiểm tra. Ảnh hiển thị ở `App/src/main/resources/static/images/catalog/`.
+- `App/database/setup_ebike_database.sql`: tạo và nạp dữ liệu mẫu cho schema MariaDB `ebike_db`.
 
 Giao diện React cũ (`packages/web`), các client và cấu hình triển khai cũ (`archive/`) đã được xóa khỏi nhánh làm việc; khi cần vẫn xem lại được trong lịch sử git.
 
 ## Chạy ứng dụng
 
-Thiết lập `backend/.env` theo các biến và chú thích trong [`backend/.env.example`](backend/.env.example). Dùng file mẫu này khi cài trên máy mới. Chạy ứng dụng với working directory là `backend` để đọc `.env`.
+Thiết lập `App/.env` theo các biến và chú thích trong [`App/.env.example`](App/.env.example). Dùng file mẫu này khi cài trên máy mới. Chạy ứng dụng với working directory là `App` để đọc `.env`.
 
-Thử thanh toán VNPay: [cấu hình `.env`, thông tin khách TP.HCM và thẻ NCB Sandbox](backend/HUONG_DAN_VNPAY.md).
+Thử thanh toán VNPay: [cấu hình `.env`, thông tin khách TP.HCM và thẻ NCB Sandbox](App/HUONG_DAN_VNPAY.md).
 
-Giỏ hàng: khách vãng lai dùng session; tài khoản đăng nhập lưu giỏ trong database và giữ lại sau đăng xuất. Khi đăng nhập, giỏ vãng lai được gộp vào giỏ tài khoản. Database cũ cần chạy `backend/database/update_user_carts.sql`; xem [báo cáo kiểm tra giỏ hàng](backend/QA/KIEM_TRA_GIO_HANG.md).
+Giỏ hàng: khách vãng lai dùng session; tài khoản đăng nhập lưu giỏ trong database và giữ lại sau đăng xuất. Khi đăng nhập, giỏ vãng lai được gộp vào giỏ tài khoản. Database cũ cần chạy `App/database/update_user_carts.sql`; xem [báo cáo kiểm tra giỏ hàng](App/QA/KIEM_TRA_GIO_HANG.md).
 
-1. Khởi động MariaDB và nạp `backend/database/setup_ebike_database.sql` vào `ebike_db` nếu chưa có database.
-2. Từ PowerShell, vào `backend` và chạy `mvn spring-boot:run` (Java 17+ và Maven cần có trong PATH).
+1. Khởi động MariaDB và nạp `App/database/setup_ebike_database.sql` vào `ebike_db` nếu chưa có database.
+2. Từ PowerShell, vào `App` và chạy `mvn spring-boot:run` (Java 17+ và Maven cần có trong PATH).
 3. Mở <http://localhost:8080>.
 
 Mặc định ứng dụng kết nối MariaDB ở `localhost:3306`. Thông tin đăng nhập database **không** ghi trong mã: đặt qua biến môi trường (xem bảng dưới), đừng commit mật khẩu.
@@ -61,7 +61,7 @@ Mặc định ứng dụng kết nối MariaDB ở `localhost:3306`. Thông tin 
 
 ## Cập nhật database đang chạy
 
-`setup_ebike_database.sql` chỉ dùng cho database mới. Khi cập nhật code, chạy các file `backend/database/update_*.sql` còn thiếu vào `ebike_db` (mỗi file chạy lại nhiều lần vẫn an toàn) **trước** khi khởi động lại ứng dụng, vì Hibernate chỉ kiểm tra schema (`ddl-auto=validate`):
+`setup_ebike_database.sql` chỉ dùng cho database mới. Khi cập nhật code, chạy các file `App/database/update_*.sql` còn thiếu vào `ebike_db` (mỗi file chạy lại nhiều lần vẫn an toàn) **trước** khi khởi động lại ứng dụng, vì Hibernate chỉ kiểm tra schema (`ddl-auto=validate`):
 
 - `update_pricing_rules.sql`: biểu phí của cửa hàng bán xe
 - `update_orders_promotion.sql`: cột `orders.promotion_id` (mỗi khách dùng một mã một lần)
@@ -77,7 +77,7 @@ Mặc định ứng dụng kết nối MariaDB ở `localhost:3306`. Thông tin 
 - `update_user_preferences_defaults.sql`: giao diện mặc định theo thiết bị (`system`)
 - `update_verified_electric_catalog.sql`: chuyển danh mục cũ (có xe xăng 50cc, ảnh `/images/products/`) sang danh mục xe điện, ảnh ở `/images/catalog/`. Chạy **một lần**, trước `update_vehicle_types.sql` và `update_product_stock_totals.sql`
 - `update_vehicle_types.sql`: xe trên 25 km/h hoặc 250 W là xe máy điện
-- **`update_qa_fixes.sql`**: một file gộp mọi thay đổi DB của đợt sửa lỗi QA (`update_otp_requester_key.sql` + `update_products_search_text.sql` + `update_products_motorbike_category.sql`). DB đang chạy chỉ cần chạy file này, **trước khi** khởi động bản mới: `mysql -u root -p ebike_db < backend/database/update_qa_fixes.sql`; chạy lại vẫn an toàn
+- **`update_qa_fixes.sql`**: một file gộp mọi thay đổi DB của đợt sửa lỗi QA (`update_otp_requester_key.sql` + `update_products_search_text.sql` + `update_products_motorbike_category.sql`). DB đang chạy chỉ cần chạy file này, **trước khi** khởi động bản mới: `mysql -u root -p ebike_db < App/database/update_qa_fixes.sql`; chạy lại vẫn an toàn
 - `update_products_motorbike_category.sql`: chuyển tám mẫu DIBAO (Amy, Ella, Queen, Ryan, S One, Keva, Mxs, Rosa) từ loại "Xe đạp điện" sang loại "Xe máy điện" (tạo nếu chưa có) vì thông số là xe máy điện, và bỏ chữ "có bàn đạp" khỏi mô tả (M-05)
 - `update_product_stock_totals.sql`: tồn kho sản phẩm bằng tổng tồn kho các màu
 - `update_support_requests.sql`: bảng `support_requests` của trang Hỗ trợ

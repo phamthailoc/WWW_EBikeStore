@@ -7,8 +7,8 @@ Nguyên tắc: **chỉ kiểm thử, không sửa code sản phẩm**. Chuẩn �
 
 | Hạng mục | Nội dung |
 |---|---|
-| Unit test mới | `backend/src/test/java/com/ebike/qa/unit/` — 5 nhóm: booking, order, backoffice, catalog, ops |
-| Selenium mới | `backend/src/test/java/com/ebike/qa/selenium/` — 15 lớp, page objects trong `pages/` |
+| Unit test mới | `App/src/test/java/com/ebike/qa/unit/` — 5 nhóm: booking, order, backoffice, catalog, ops |
+| Selenium mới | `App/src/test/java/com/ebike/qa/selenium/` — 15 lớp, page objects trong `pages/` |
 | Chạy tay | Chrome (Claude in Chrome) + trình duyệt tích hợp (màn 375 px), API probe `QA/tools/probe.mjs` |
 | Đánh giá UI | Checklist ui-ux-pro-max (tương phản, vùng bấm, nhãn, heading, form, responsive) |
 | Không dùng | Bộ test cũ có sẵn trong dự án (không đọc lại, không chạy, không sửa) |

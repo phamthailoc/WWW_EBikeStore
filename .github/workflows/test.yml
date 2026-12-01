@@ -12,7 +12,7 @@ concurrency:
 
 defaults:
   run:
-    working-directory: backend
+    working-directory: App
 
 env:
   # Mật khẩu chỉ dùng cho tài khoản thử trong DB tạm của runner, không phải bí mật thật.
@@ -39,7 +39,7 @@ jobs:
         if: failure()
         with:
           name: unit-reports
-          path: backend/target/surefire-reports
+          path: App/target/surefire-reports
 
   selenium:
     name: Selenium
@@ -120,7 +120,7 @@ jobs:
         with:
           name: selenium-reports
           path: |
-            backend/target/surefire-reports
-            backend/target/selenium
+            App/target/surefire-reports
+            App/target/selenium
             ${{ runner.temp }}/app.log
           if-no-files-found: ignore
