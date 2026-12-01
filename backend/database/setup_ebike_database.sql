@@ -1187,9 +1187,9 @@ INSERT INTO pricing_rules(code,name,description,amount,unit,status,effective_fro
 ('SAVINGS_PETROL_USE_E_BIKE','Mức tiêu hao xăng so với Xe đạp điện','Dùng cho Xe đạp điện (E_BIKE): lít xăng một xe máy số nhỏ chạy 100 km.',1.8,'lít/100 km','ACTIVE',NOW()),
 ('SAVINGS_PETROL_USE_E_MOTORBIKE','Mức tiêu hao xăng so với Xe máy điện','Dùng cho Xe máy điện (E_MOTORBIKE, cỡ 50cc, 35-45 km/h): lít xăng một xe máy 50cc chạy 100 km.',1.8,'lít/100 km','ACTIVE',NOW());
 INSERT INTO promotions(code,campaign_name,discount_type,discount_value,max_discount_amount,usage_count,usage_limit,status,starts_at,ends_at) VALUES
-('KINETIC20','Chào hè xanh','PERCENTAGE',20,25000,326,800,'LIVE','2026-06-01 00:00:00','2026-06-30 23:59:59'),
-('STUDENT15','Ưu đãi sinh viên','FIXED_AMOUNT',15000,NULL,1020,2000,'LIVE','2026-05-15 00:00:00','2026-07-15 23:59:59'),
-('WEEKEND','Ưu đãi cuối tuần','PERCENTAGE',10,NULL,0,500,'WAITING','2026-06-08 00:00:00','2026-06-30 23:59:59'),
+('KINETIC20','Chào hè xanh','PERCENTAGE',20,25000,326,800,'LIVE',DATE_SUB(NOW(), INTERVAL 7 DAY),DATE_ADD(NOW(), INTERVAL 60 DAY)),
+('STUDENT15','Ưu đãi sinh viên','FIXED_AMOUNT',15000,NULL,1020,2000,'LIVE',DATE_SUB(NOW(), INTERVAL 14 DAY),DATE_ADD(NOW(), INTERVAL 90 DAY)),
+('WEEKEND','Ưu đãi cuối tuần','PERCENTAGE',10,NULL,0,500,'WAITING',DATE_ADD(NOW(), INTERVAL 7 DAY),DATE_ADD(NOW(), INTERVAL 45 DAY)),
 ('EBIKE100','Giảm 100 nghìn','FIXED_AMOUNT',100000,NULL,0,1000,'LIVE','2026-01-01 00:00:00','2027-12-31 23:59:59'),
 ('EBIKE200','Giảm 200 nghìn','FIXED_AMOUNT',200000,NULL,0,1000,'LIVE','2026-01-01 00:00:00','2027-12-31 23:59:59');
 INSERT INTO admin_audit_logs(actor,action,target,ip_address) VALUES ('System','Khởi tạo dữ liệu mẫu','pricing rules và promotions','127.0.0.1');
