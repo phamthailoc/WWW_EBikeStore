@@ -51,7 +51,7 @@ class StorefrontTest extends QaBase {
         new HomePage(ui).open();
         List<String> hrefs = new ArrayList<>();
         for (WebElement a : ui.all(HomePage.NAV)) hrefs.add(a.getDomAttribute("href"));
-        assertEquals(List.of("/shop", "#technology", "#contact", "/warranty"), hrefs);
+        assertEquals(List.of("/products", "#technology", "/support", "/warranty"), hrefs);
         ui.click(By.cssSelector("header.top nav a[href='/warranty']"));
         ui.waitUrlContains("/warranty");
         assertTrue(ui.text(By.cssSelector("h1")).contains("Tra cứu bảo hành"));
@@ -64,14 +64,15 @@ class StorefrontTest extends QaBase {
     }
 
     @Test
-    void home_searchFiltersTheShowcase() {
+    void home_searchOpensTheCatalogWithResults() {
         HomePage home = new HomePage(ui).open();
         home.search("Amy");
+        ui.waitUrlContains("/products");
         ui.waitUrlContains("q=Amy");
         assertEquals("Amy", ui.prop(HomePage.SEARCH, "value"));
-        List<WebElement> cards = ui.all(HomePage.FEATURED);
-        assertFalse(cards.isEmpty());
-        for (WebElement c : cards) assertTrue(c.findElement(By.cssSelector("h3")).getDomProperty("textContent").contains("Amy"));
+        List<WebElement> names = ui.all(CatalogPage.NAMES);
+        assertFalse(names.isEmpty(), "the search must land on the catalogue with matching cars");
+        for (WebElement n : names) assertTrue(n.getDomProperty("textContent").contains("Amy"));
     }
 
     @Test
