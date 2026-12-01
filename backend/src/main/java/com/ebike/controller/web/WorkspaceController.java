@@ -138,7 +138,17 @@ public class WorkspaceController {
         return "store/workspace";
     }
 
-    @GetMapping({"/cart", "/favorites", "/checkout", "/checkout/success", "/payment/return", "/support", "/warranty", "/compare", "/chatbot"})
+    @GetMapping("/chatbot")
+    public String chatbotPopup() {
+        return "redirect:/?chat=1";
+    }
+
+    @GetMapping("/compare")
+    public String retiredComparisonPage() {
+        return "redirect:/products";
+    }
+
+    @GetMapping({"/cart", "/favorites", "/checkout", "/checkout/success", "/payment/return", "/support", "/warranty"})
     public String customerFlow(HttpServletRequest request, Model model) {
         String path = request.getRequestURI();
         String title = switch (path) {
@@ -149,7 +159,6 @@ public class WorkspaceController {
             case "/payment/return" -> m("flow.paymentResult", "Kết quả thanh toán");
             case "/support" -> m("flow.support", "Hỗ trợ khách hàng");
             case "/warranty" -> m("flow.warranty", "Tra cứu bảo hành");
-            case "/compare" -> m("flow.compare", "So sánh xe");
             default -> m("flow.assistant", "Trợ lý KINETIC");
         };
         String api = switch (path) {

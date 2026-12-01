@@ -237,18 +237,6 @@ class StorefrontTest extends QaBase {
         assertEquals(totalProducts(), c.productCount());
     }
 
-    @Test
-    void catalogue_compareButtonStoresTheBike() {
-        new CatalogPage(ui).open();
-        WebElement button = ui.all(By.cssSelector(".compare-button")).get(0);
-        String slug = button.getDomAttribute("data-slug");
-        ui.click(button);
-        assertEquals("Đã thêm ✓", button.getText().trim());
-        String stored = String.valueOf(ui.js("return localStorage.getItem('kinetic_compare');"));
-        assertTrue(stored.contains(slug), stored);
-        ui.open("/compare");
-        ui.waitText(By.cssSelector(".compare-table"), slug.isEmpty() ? "" : "Giá bán");
-    }
 
     // ---------------------------------------------------------------- product page
 
@@ -344,16 +332,6 @@ class StorefrontTest extends QaBase {
         ui.waitText(By.cssSelector("#savingsBox [data-result]"), "Nhập số km mỗi ngày là số nguyên từ 1 đến");
     }
 
-    @Test
-    void product_compareAddsTheBikeAndListsIt() {
-        new ProductPage(ui).open(SLUG);
-        ui.click(ProductPage.COMPARE);
-        ui.waitUrlContains("/compare");
-        ui.waitText(By.cssSelector(".compare-table"), "Giá bán");
-        assertTrue(ui.text(By.cssSelector(".compare-table thead")).contains("DIBAO Creer E"));
-        ui.click(By.cssSelector("[data-remove-product]"));
-        ui.waitText(By.cssSelector("#flow-extra"), "Chưa có mẫu xe để so sánh");
-    }
 
     @Test
     void product_relatedBikesAreOtherBikes() {

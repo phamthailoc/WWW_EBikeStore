@@ -1,9 +1,40 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- One header for every storefront page. home: true on the home page, where the anchors are on the page itself and the search filters the showcase. skipTarget: id of the page's main region. -->
+<!-- One header for every storefront page. home: true when section anchors are on the current page. skipTarget: id of the page's main region. -->
 <th:block th:fragment="top(home, skipTarget, section)"><a class="skip-link" th:href="'#' + ${skipTarget}" th:text="#{nav.skip}">Bỏ qua điều hướng</a>
-<header class="top"><a class="brand" th:href="@{/}"><span>K</span> KINETIC</a><nav th:aria-label="#{nav.main}" aria-label="Điều hướng chính"><a th:href="@{/shop}" th:classappend="${section == 'products'} ? 'active'" th:attr="aria-current=${section == 'products'} ? 'page'"><th:block th:text="#{nav.products}">Sản phẩm</th:block></a><a th:href="${home} ? '#technology' : '/#technology'"><th:block th:text="#{nav.technology}">Công nghệ</th:block></a><a href="#contact"><th:block th:text="#{nav.contact}">Liên hệ</th:block></a><a th:href="@{/warranty}" th:classappend="${section == 'warranty'} ? 'active'" th:attr="aria-current=${section == 'warranty'} ? 'page'"><th:block th:text="#{nav.warranty}">Bảo hành</th:block></a></nav><div class="actions"><form th:action="${home} ? @{/shop} : @{/products}" method="get" role="search"><input name="q" placeholder="Tìm mẫu xe" th:placeholder="#{nav.searchBikes}" aria-label="Tìm kiếm xe" th:aria-label="#{nav.searchLabel}" th:value="${query}"></form><a class="header-link" th:href="@{/chatbot}"><th:block th:text="#{nav.advice}">Tư vấn</th:block></a><a class="header-link" th:href="@{/favorites}"><th:block th:text="#{nav.saved}">Đã lưu</th:block></a><a class="account-link" th:if="${accountHome != null}" th:href="@{${accountHome}}"><th:block th:text="#{nav.account}">Tài khoản</th:block></a><a class="login" th:if="${accountHome == null}" th:href="@{/login}"><th:block th:text="#{nav.login}">Đăng nhập</th:block></a><a class="register-link" th:if="${accountHome == null}" th:href="@{/signup}"><th:block th:text="#{signup.submit}">Tạo tài khoản</th:block></a></div></header></th:block>
-<footer id="contact" th:fragment="foot"><a class="brand" th:href="@{/}"><span>K</span> KINETIC</a><p><th:block th:text="#{footer.tagline}">Di chuyển xanh. Sống khác biệt.</th:block></p><nav class="footer-links" th:aria-label="#{nav.footer}" aria-label="Liên kết chân trang"><a th:href="@{/products}"><th:block th:text="#{nav.models}">Mẫu xe</th:block></a><a th:href="@{/support}"><th:block th:text="#{nav.support}">Hỗ trợ</th:block></a><a th:href="@{/chatbot}"><th:block th:text="#{nav.advice}">Tư vấn</th:block></a><a th:href="@{/favorites}"><th:block th:text="#{nav.saved}">Đã lưu</th:block></a></nav><small>© 2026 KINETIC MOBILITY</small></footer>
+<header class="top"><a class="brand" th:href="@{/}"><span>K</span> KINETIC</a><nav th:aria-label="#{nav.main}" aria-label="Điều hướng chính"><a th:href="@{/}" th:classappend="${home} ? 'active'" th:attr="aria-current=${home} ? 'page'"><th:block th:text="#{nav.landingHome}">Trang chủ</th:block></a><a th:href="@{/products}" th:classappend="${section == 'products'} ? 'active'" th:attr="aria-current=${section == 'products'} ? 'page'"><th:block th:text="#{nav.products}">Sản phẩm</th:block></a><a href="#contact"><th:block th:text="#{nav.contact}">Liên hệ</th:block></a><a th:href="@{/warranty}" th:classappend="${section == 'warranty'} ? 'active'" th:attr="aria-current=${section == 'warranty'} ? 'page'"><th:block th:text="#{nav.warranty}">Bảo hành</th:block></a></nav><div class="actions"><form class="header-search" th:action="@{/products}" method="get" role="search"><input type="search" name="q" placeholder="Tìm mẫu xe" th:placeholder="#{nav.searchBikes}" aria-label="Tìm kiếm xe" th:aria-label="#{nav.searchLabel}" th:value="${query}"><button type="submit" aria-label="Tìm xe"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button></form><a class="account-link" th:if="${accountHome != null}" th:href="@{${accountHome}}"><th:block th:text="#{nav.account}">Tài khoản</th:block></a><a class="login" th:if="${accountHome == null}" th:href="@{/login}"><th:block th:text="#{nav.login}">Đăng nhập</th:block></a><a class="register-link" th:if="${accountHome == null}" th:href="@{/signup}"><th:block th:text="#{signup.submit}">Tạo tài khoản</th:block></a></div></header></th:block>
+<footer id="contact" class="store-footer" th:fragment="foot" tabindex="-1">
+  <div class="store-footer-grid">
+    <div class="store-footer-brand">
+      <a class="brand" th:href="@{/}"><span>K</span> KINETIC</a>
+      <p th:text="#{footer.tagline}">Di chuyển xanh. Sống khác biệt.</p>
+    </div>
+    <section aria-labelledby="footer-contact-title">
+      <h2 id="footer-contact-title">Liên hệ</h2>
+      <p class="footer-demo-note">Thông tin minh họa</p>
+      <ul class="footer-contact-list">
+        <li><i class="ph ph-phone" aria-hidden="true"></i><span>Hotline 1900 0000</span></li>
+        <li><i class="ph ph-envelope-simple" aria-hidden="true"></i><span>hotro@kinetic.example</span></li>
+        <li><i class="ph ph-map-pin" aria-hidden="true"></i><span>12 Nguyễn Văn Linh, TP. Hồ Chí Minh</span></li>
+        <li><i class="ph ph-clock" aria-hidden="true"></i><span>08:00 – 21:00 hằng ngày</span></li>
+      </ul>
+    </section>
+    <div class="store-footer-support">
+      <h2>Hỗ trợ khách hàng</h2>
+      <nav class="footer-links" th:aria-label="#{nav.footer}" aria-label="Liên kết chân trang">
+        <a th:href="@{/products}" th:text="#{nav.models}">Mẫu xe</a>
+        <a th:href="@{/support}">Gửi yêu cầu hỗ trợ <i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>
+      </nav>
+      <ul class="footer-socials" aria-label="Mạng xã hội minh họa">
+        <li><i class="ph ph-facebook-logo" aria-hidden="true"></i><span>Facebook</span></li>
+        <li><i class="ph ph-instagram-logo" aria-hidden="true"></i><span>Instagram</span></li>
+        <li><i class="ph ph-youtube-logo" aria-hidden="true"></i><span>YouTube</span></li>
+      </ul>
+    </div>
+  </div>
+  <small>© 2026 KINETIC MOBILITY</small>
+</footer>
+<th:block th:fragment="chat"><link rel="stylesheet" href="/css/chat-widget.css?v=20261202-robot-button"><script src="/js/chat-widget.js?v=20261202-robot-button" defer></script></th:block>
 </body>
 </html>

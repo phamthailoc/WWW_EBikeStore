@@ -17,4 +17,4 @@ document.getElementById('loginForm').addEventListener('submit', async e => { e.p
 // a visitor who came to book a test ride (or anything else that needs an account) and signs up instead keeps the way back
 const back=safeReturnTo(new URLSearchParams(location.search).get('returnTo')); if(back) document.querySelectorAll('a[href$="/signup"]').forEach(a=>{a.href='/signup?returnTo='+encodeURIComponent(back);});
 document.getElementById('showPw').addEventListener('change',e=>{document.querySelector('input[name=password]').type=e.target.checked?'text':'password'});</script>
-</body></html>
+<th:block th:replace="~{store/layout :: chat}"></th:block></body></html>

@@ -97,6 +97,27 @@ class SeoPagesTest {
         when(products.getFilterOptions()).thenReturn(new ProductFilterOptionsDto(List.of("Kinetic"), List.of("E_SCOOTER"), List.of("LFP")));
     }
 
+    @Test
+    void retiredComparisonPageRedirectsToCatalog() throws Exception {
+        var response = vietnamese.perform(get("/compare")).andReturn().getResponse();
+        assertEquals(302, response.getStatus());
+        assertEquals("/products", response.getRedirectedUrl());
+    }
+
+    @Test
+    void storefrontProvidesSearchAndPopupWithoutDuplicateHeaderLinks() throws Exception {
+        String html = content(vietnamese, "/");
+        String header = html.substring(html.indexOf("<header"), html.indexOf("</header>"));
+        assertTrue(header.contains("class=\"header-search\""));
+        assertTrue(header.contains("type=\"submit\""));
+        assertFalse(header.contains("href=\"/chatbot\""));
+        assertFalse(header.contains("href=\"/favorites\""));
+        assertTrue(html.contains("/js/chat-widget.js"));
+        var response = vietnamese.perform(get("/chatbot")).andReturn().getResponse();
+        assertEquals(302, response.getStatus());
+        assertEquals("/?chat=1", response.getRedirectedUrl());
+    }
+
     private static String content(MockMvc mvc, String path) throws Exception {
         return mvc.perform(get(path)).andReturn().getResponse().getContentAsString();
     }
@@ -215,7 +236,7 @@ class SeoPagesTest {
 
     @Test
     void privatePagesCarryNoindexAndSupportAndWarrantyCarryShareTags() throws Exception {
-        for (String path : List.of("/login", "/auth", "/signup", "/cart", "/checkout", "/checkout/success", "/payment/return", "/favorites", "/compare", "/chatbot", "/customer", "/manager", "/admin")) {
+        for (String path : List.of("/login", "/auth", "/signup", "/cart", "/checkout", "/checkout/success", "/payment/return", "/favorites", "/customer", "/manager", "/admin")) {
             String html = content(vietnamese, path);
             assertTrue(html.contains("<meta name=\"robots\" content=\"noindex"), path + " is marked noindex");
         }
