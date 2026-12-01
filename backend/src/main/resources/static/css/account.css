@@ -26,30 +26,36 @@ body .customer-menu, body.workspace[data-role="customer"] .customer-menu { displ
 .customer-menu i { font-size: 19px; }
 
 /* The order queue fits the available width; actions stay with each order. */
-body[data-page="/manager/orders"] #data-table { width: 100%; min-width: 0; table-layout: fixed; }
-body[data-page="/manager/orders"] #data-table :is(th, td) { min-width: 0; white-space: normal; overflow-wrap: anywhere; padding: 16px 10px; vertical-align: top; }
-body[data-page="/manager/orders"] #data-table :is(th, td):nth-child(1) { width: 23%; }
-body[data-page="/manager/orders"] #data-table :is(th, td):nth-child(2) { width: 20%; }
-body[data-page="/manager/orders"] #data-table :is(th, td):nth-child(3) { width: 12%; }
-body[data-page="/manager/orders"] #data-table :is(th, td):nth-child(4) { width: 13%; }
-body[data-page="/manager/orders"] #data-table :is(th, td):nth-child(5) { width: 16%; }
-body[data-page="/manager/orders"] #data-table :is(th, td):last-child { width: 16%; }
-body[data-page="/manager/orders"] #data-table .product-action { display: flex; flex-direction: column; align-items: stretch; min-width: 0; gap: 7px; }
-body[data-page="/manager/orders"] #data-table .table-action { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table { width: 100%; min-width: 0; table-layout: fixed; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table :is(th, td) { min-width: 0; white-space: normal; overflow-wrap: anywhere; padding: 16px 10px; vertical-align: top; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table :is(th, td):nth-child(1) { width: 23%; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table :is(th, td):nth-child(2) { width: 20%; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table :is(th, td):nth-child(3) { width: 12%; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table :is(th, td):nth-child(4) { width: 13%; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table :is(th, td):nth-child(5) { width: 16%; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table :is(th, td):last-child { width: 16%; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table .product-action { display: flex; flex-direction: column; align-items: stretch; min-width: 0; gap: 7px; }
+body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table .table-action { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
 .order-cell { display: grid; gap: 6px; }
 .order-cell small { color: var(--muted); font-size: 12px; }
 .order-cell a { color: var(--accent-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .order-state { display: inline-flex; border-radius: 8px; padding: 4px 7px; background: var(--surface-2); font-size: 13px; font-weight: 500; }
 .order-state-paid, .order-state-delivered { color: var(--accent-text); }
+body[data-page="/manager/payments"] #data-table :is(th, td):nth-child(1) { width: 22%; }
+body[data-page="/manager/payments"] #data-table :is(th, td):nth-child(2) { width: 12%; }
+body[data-page="/manager/payments"] #data-table :is(th, td):nth-child(3) { width: 17%; }
+body[data-page="/manager/payments"] #data-table :is(th, td):nth-child(4) { width: 17%; }
+body[data-page="/manager/payments"] #data-table :is(th, td):nth-child(5) { width: 18%; }
+body[data-page="/manager/payments"] #data-table :is(th, td):last-child { width: 14%; }
 @media (max-width: 1280px) {
-  body[data-page="/manager/orders"] #data-table, body[data-page="/manager/orders"] #data-table tbody { display: block; }
-  body[data-page="/manager/orders"] #data-table thead { display: none; }
-  body[data-page="/manager/orders"] #data-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; padding: 18px 0; border-bottom: 1px solid var(--line); }
-  body[data-page="/manager/orders"] #data-table td:nth-child(n) { display: block; width: auto; padding: 0; border: 0; }
-  body[data-page="/manager/orders"] #data-table td::before { content: attr(data-label); display: block; margin-bottom: 6px; color: var(--muted); font-size: 12px; }
-  body[data-page="/manager/orders"] #data-table td:last-child { grid-column: 1 / -1; }
-  body[data-page="/manager/orders"] #data-table .product-action { flex-direction: row; flex-wrap: wrap; }
-  body[data-page="/manager/orders"] #data-table .table-action { width: auto; min-height: 40px; }
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table, body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table tbody { display: block; }
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table thead { display: none; }
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table td:nth-child(n) { display: block; width: auto; padding: 0; border: 0; }
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table td::before { content: attr(data-label); display: block; margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table td:last-child { grid-column: 1 / -1; }
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table .product-action { flex-direction: row; flex-wrap: wrap; }
+  body:is([data-page="/manager/orders"], [data-page="/manager/payments"]) #data-table .table-action { width: auto; min-height: 40px; }
 }
 @media (max-width: 720px) {
   .storefront-top .actions { gap: 8px; }

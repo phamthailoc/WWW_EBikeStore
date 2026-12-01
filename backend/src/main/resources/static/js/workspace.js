@@ -118,7 +118,7 @@
     '/manager':['id','orderNumber','status','totalAmount','paymentMethod','paymentStatus','createdAt'],
     '/manager/reports':['label','orderCount','revenue'],
     '/manager/orders':['orderNumber','customerEmail','status','totalAmount','paymentMethod'],
-    '/manager/payments':['id','orderNumber','customerName','amount','paymentMethod','paymentStatus','transactionReference','paidAt'],
+    '/manager/payments':['orderNumber','customerName','amount','paymentStatus','transactionReference'],
     '/manager/support':['id','customerName','email','phone','subject','message','status','staffNote','createdAt'],
     '/manager/customers':['id','customerName','username','email','orderCount','totalSpent','createdAt'],
     '/manager/inventory':['id','name','price','stockQuantity','stockStatus','featured'],
@@ -161,6 +161,11 @@
   const refundText = (paymentStatus,orderStatus) => paymentStatus === 'PAID' && orderStatus === 'CANCELLED' ? (page.startsWith('/customer') ? 'Đã thanh toán — cửa hàng sẽ liên hệ hoàn tiền' : 'Đã thanh toán, cần hoàn tiền') : null;
   const rowRefundText = row => refundText(row.paymentStatus, row.orderStatus || row.status);
   const cellHtml = (row,k) => {
+    if (page === '/manager/payments') {
+      if (k === 'orderNumber') return `<div class="order-cell"><a href="/manager/orders/${Number(row.orderId)}">${escape(row.orderNumber)}</a><small>Mã thanh toán: ${escape(row.id)}</small></div>`;
+      if (k === 'amount') return `<div class="order-cell"><strong>${escape(human(row.amount,'amount'))}</strong><span>${escape(human(row.paymentMethod,'paymentMethod'))}</span></div>`;
+      if (k === 'paymentStatus') return `<div class="order-cell"><span class="order-state order-state-${escape(String(row.paymentStatus||'').toLowerCase())}">${escape(rowRefundText(row)||downPaymentPaid(row.paymentMethod,row.paymentStatus)||human(row.paymentStatus,'paymentStatus'))}</span><small>${row.paidAt?`Ngày thanh toán: ${escape(when(row.paidAt))}`:'Chưa có ngày thanh toán'}</small></div>`;
+    }
     if (page === '/manager/orders') {
       if (k === 'orderNumber') return `<div class="order-cell"><a href="/manager/orders/${Number(row.id)}">${escape(row.orderNumber)}</a><small>${escape(when(row.createdAt))}</small>${bulkReviewHtml(row.id)}</div>`;
       if (k === 'paymentMethod') return `<div class="order-cell"><span>${escape(human(row.paymentMethod,'paymentMethod'))}</span><span class="order-state order-state-${escape(String(row.paymentStatus||'').toLowerCase())}">${escape(rowRefundText(row)||downPaymentPaid(row.paymentMethod,row.paymentStatus)||human(row.paymentStatus,'paymentStatus'))}</span></div>`;
