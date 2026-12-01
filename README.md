@@ -14,7 +14,11 @@ Giao diện React cũ (`packages/web`), các client và cấu hình triển khai
 
 ## Chạy ứng dụng
 
-Thiết lập `backend/.env` theo [hướng dẫn cấu hình và lấy key](backend/HUONG_DAN_ENV.md). Dùng `backend/.env.example` làm mẫu khi cài trên máy mới. Chạy ứng dụng với working directory là `backend` để đọc file này.
+Thiết lập `backend/.env` theo các biến và chú thích trong [`backend/.env.example`](backend/.env.example). Dùng file mẫu này khi cài trên máy mới. Chạy ứng dụng với working directory là `backend` để đọc `.env`.
+
+Thử thanh toán VNPay: [cấu hình `.env`, thông tin khách TP.HCM và thẻ NCB Sandbox](backend/HUONG_DAN_VNPAY.md).
+
+Giỏ hàng: khách vãng lai dùng session; tài khoản đăng nhập lưu giỏ trong database và giữ lại sau đăng xuất. Khi đăng nhập, giỏ vãng lai được gộp vào giỏ tài khoản. Database cũ cần chạy `backend/database/update_user_carts.sql`; xem [báo cáo kiểm tra giỏ hàng](backend/QA/KIEM_TRA_GIO_HANG.md).
 
 1. Khởi động MariaDB và nạp `backend/database/setup_ebike_database.sql` vào `ebike_db` nếu chưa có database.
 2. Từ PowerShell, vào `backend` và chạy `mvn spring-boot:run` (Java 17+ và Maven cần có trong PATH).
