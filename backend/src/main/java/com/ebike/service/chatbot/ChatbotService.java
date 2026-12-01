@@ -423,7 +423,7 @@ public class ChatbotService {
             }
         }
 
-        answer.append("\nBạn muốn mình so sánh mẫu này với xe giá tương đương hay xem thêm màu/biến thể không?");
+        answer.append("\nBạn muốn xem thêm màu/biến thể của mẫu xe này không?");
         return answer.toString();
     }
 

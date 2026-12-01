@@ -84,6 +84,15 @@ class VnPayServiceImplTest {
     // independent signing helpers (do not use the production signer to build the expected hashes)
     // ---------------------------------------------------------------------------------------------
 
+    @Test
+    void callbacksWithoutMerchantConfigurationAreRejectedWithoutWritingPayments() {
+        properties.setHashSecret("");
+        Map<String, String> callback = Map.of("vnp_SecureHash", "not-a-valid-signature", "vnp_TxnRef", "UNKNOWN");
+        assertThat(service.handleIpnCallback(callback)).containsEntry("RspCode", "97");
+        assertThat(service.handleReturnUrl(callback).valid()).isFalse();
+        org.mockito.Mockito.verify(paymentRepository, org.mockito.Mockito.never()).save(any());
+    }
+
     private static String sign(Map<String, String> params, String secret) {
         try {
             StringBuilder data = new StringBuilder();

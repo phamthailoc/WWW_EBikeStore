@@ -38,7 +38,7 @@ public class AdminProductImageService {
     private static final Logger LOGGER = LoggerFactory.getLogger(AdminProductImageService.class);
 
     private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/webp", "image/gif");
-    /** Longest file name kept in an S3 key (a key is at most 1024 bytes). */
+    /** Longest original file name kept in a local storage key. */
     private static final int MAX_FILENAME_LENGTH = 100;
 
     private final ProductRepository productRepository;
@@ -74,8 +74,8 @@ public class AdminProductImageService {
         ProductVariant variant = validateVariant(product, variantId);
         byte[] content = readImageBytes(file);
         String contentType = resolveContentType(file, content);
-        String s3Key = buildS3Key(product.getId(), variant == null ? null : variant.getId(), file.getOriginalFilename());
-        String publicUrl = storageService.upload(s3Key, content, contentType);
+        String storageKey = buildStorageKey(product.getId(), variant == null ? null : variant.getId(), file.getOriginalFilename(), contentType);
+        String publicUrl = storageService.upload(storageKey, content, contentType);
 
         ProductImage image = new ProductImage();
         image.setProduct(product);
@@ -84,10 +84,11 @@ public class AdminProductImageService {
         image.setAltText(normalizeText(altText));
         image.setSortOrder(sortOrder == null ? 0 : sortOrder);
         image.setPrimaryImage(Boolean.TRUE.equals(primaryImage));
-        image.setStorageProvider(StorageProvider.S3);
-        image.setStorageBucket(storageService.getBucket());
-        image.setStorageRegion(storageService.getRegion());
-        image.setS3Key(s3Key);
+        image.setStorageProvider(StorageProvider.LOCAL);
+        image.setStorageBucket(null);
+        image.setStorageRegion(null);
+        // Keep the existing key column for compatibility with the database and API.
+        image.setS3Key(storageKey);
         image.setMimeType(contentType);
         image.setFileSize(file.getSize());
         image.setChecksumSha256(sha256Hex(content));
@@ -101,7 +102,7 @@ public class AdminProductImageService {
             ProductImage saved = productImageRepository.save(image);
             return toDto(saved);
         } catch (RuntimeException exception) {
-            tryDeleteStorageObject(s3Key);
+            tryDeleteStorageObject(storageKey);
             throw exception;
         }
     }
@@ -125,18 +126,18 @@ public class AdminProductImageService {
         if (file != null && !file.isEmpty()) {
             byte[] content = readImageBytes(file);
             String contentType = resolveContentType(file, content);
-            String newKey = buildS3Key(
+            String newKey = buildStorageKey(
                 image.getProduct().getId(),
                 image.getVariant() == null ? null : image.getVariant().getId(),
-                file.getOriginalFilename()
+                file.getOriginalFilename(), contentType
             );
             String publicUrl = storageService.upload(newKey, content, contentType);
 
             try {
                 image.setImageUrl(publicUrl);
-                image.setStorageProvider(StorageProvider.S3);
-                image.setStorageBucket(storageService.getBucket());
-                image.setStorageRegion(storageService.getRegion());
+                image.setStorageProvider(StorageProvider.LOCAL);
+                image.setStorageBucket(null);
+                image.setStorageRegion(null);
                 image.setS3Key(newKey);
                 image.setMimeType(contentType);
                 image.setFileSize(file.getSize());
@@ -171,9 +172,9 @@ public class AdminProductImageService {
             throw exception;
         }
 
-        if (file != null && !file.isEmpty() && previousProvider == StorageProvider.S3 && previousKey != null
+        if (file != null && !file.isEmpty() && previousProvider == StorageProvider.LOCAL && previousKey != null
             && !Objects.equals(previousKey, image.getS3Key())) {
-            tryDeleteStorageObject(previousKey);
+            storageService.deleteAfterCommit(previousKey);
         }
 
         return toDto(saved);
@@ -191,21 +192,10 @@ public class AdminProductImageService {
         image.setPrimaryImage(false);
         productImageRepository.save(image);
 
-        if (image.getStorageProvider() == StorageProvider.S3 && image.getS3Key() != null && !image.getS3Key().isBlank()) {
-            try {
-                storageService.delete(image.getS3Key());
-                image.setStatus(ProductImageStatus.DELETED);
-                productImageRepository.save(image);
-            } catch (RuntimeException exception) {
-                LOGGER.warn("Failed to delete S3 object for image id {} and key {}", imageId, image.getS3Key(), exception);
-                throw new ResponseStatusException(
-                    HttpStatus.BAD_GATEWAY,
-                    "Ảnh đã được đánh dấu xóa nhưng dọn ảnh trên S3 chưa thành công. Vui lòng thử dọn lại."
-                );
-            }
-        } else {
-            image.setStatus(ProductImageStatus.DELETED);
-            productImageRepository.save(image);
+        image.setStatus(ProductImageStatus.DELETED);
+        productImageRepository.save(image);
+        if (image.getStorageProvider() == StorageProvider.LOCAL && image.getS3Key() != null && !image.getS3Key().isBlank()) {
+            storageService.deleteAfterCommit(image.getS3Key());
         }
 
         ensurePrimaryImageExists(image.getProduct(), image.getVariant());
@@ -305,8 +295,17 @@ public class AdminProductImageService {
         return null;
     }
 
-    private String buildS3Key(Long productId, Long variantId, String originalFilename) {
+    private String buildStorageKey(Long productId, Long variantId, String originalFilename, String contentType) {
         String sanitizedFilename = sanitizeFilename(originalFilename);
+        String extension = switch (contentType.toLowerCase(Locale.ROOT)) {
+            case "image/jpeg" -> ".jpg";
+            case "image/png" -> ".png";
+            case "image/webp" -> ".webp";
+            case "image/gif" -> ".gif";
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Định dạng ảnh không hợp lệ.");
+        };
+        int dot = sanitizedFilename.lastIndexOf('.');
+        sanitizedFilename = (dot > 0 ? sanitizedFilename.substring(0, dot) : sanitizedFilename) + extension;
         String scope = variantId == null ? "gallery" : "variants/" + variantId;
         return storageService.getProductImagePrefix().replaceAll("^/+|/+$", "")
             + "/" + productId
@@ -375,11 +374,11 @@ public class AdminProductImageService {
         productImageRepository.save(firstImage);
     }
 
-    private void tryDeleteStorageObject(String s3Key) {
+    private void tryDeleteStorageObject(String storageKey) {
         try {
-            storageService.delete(s3Key);
+            storageService.delete(storageKey);
         } catch (RuntimeException exception) {
-            LOGGER.warn("Failed to delete old S3 object for key {}", s3Key, exception);
+            LOGGER.warn("Failed to delete local image for key {}", storageKey, exception);
         }
     }
 

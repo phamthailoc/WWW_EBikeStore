@@ -34,6 +34,9 @@ public class WorkspaceController {
     @GetMapping({"/customer", "/customer/**", "/manager", "/manager/**", "/admin", "/admin/**"})
     public String workspace(HttpServletRequest request, Model model, Authentication authentication) {
         String path = request.getRequestURI();
+        if (path.equals("/customer") || path.equals("/customer/") || path.equals("/customer/payments")) {
+            return "redirect:/customer/orders";
+        }
         String role = path.startsWith("/admin") ? "admin" : path.startsWith("/manager") ? "manager" : "customer";
         // an Admin opens the staff queues under /admin/... to keep the Admin menu; the page is the same one as under /manager/...
         String canonicalPath = path.replaceFirst("^/admin/(warranty|test-rides|installments|stock-receipts)$", "/manager/$1");
@@ -90,7 +93,9 @@ public class WorkspaceController {
         List<Link> baseLinks = switch (role) {
             case "admin" -> List.of(new Link(m("staff.29", "Tổng quan"), "/admin"), new Link(m("staff.30", "Sản phẩm"), "/admin/products"), new Link(m("staff.31", "Kho hàng"), "/admin/inventory"), new Link(m("staff.32", "Giá & khuyến mãi"), "/admin/pricing"), new Link(m("staff.33", "Tài khoản"), "/admin/accounts"), new Link(m("staff.34", "Vai trò"), "/admin/roles"), new Link(m("staff.35", "Nhật ký"), "/admin/audit-logs"), new Link(m("staff.25", "Người dùng"), "/admin/users"), new Link(m("staff.warrantyMenu", "Bảo hành"), "/admin/warranty"), new Link(m("staff.testRideMenu", "Lái thử"), "/admin/test-rides"), new Link(m("staff.installmentMenu", "Trả góp"), "/admin/installments"));
             case "manager" -> List.of(new Link(m("staff.29", "Tổng quan"), "/manager"), new Link(m("staff.36", "Đơn hàng"), "/manager/orders"), new Link(m("staff.5", "Thanh toán"), "/manager/payments"), new Link(m("staff.9", "Khách hàng"), "/manager/customers"), new Link(m("staff.37", "Hỗ trợ"), "/manager/support"), new Link(m("staff.warrantyMenu", "Bảo hành"), "/manager/warranty"), new Link(m("staff.testRideMenu", "Lái thử"), "/manager/test-rides"), new Link(m("staff.installmentMenu", "Trả góp"), "/manager/installments"), new Link(m("staff.31", "Kho hàng"), "/manager/inventory"), new Link(m("staff.30", "Sản phẩm"), "/manager/products"), new Link(m("staff.38", "Báo cáo"), "/manager/reports"));
-            default -> List.of(new Link(m("menu.overview", "Tổng quan"), "/customer"), new Link(m("menu.orders", "Đơn hàng"), "/customer/orders"), new Link(m("menu.payments", "Thanh toán"), "/customer/payments"), new Link(m("menu.notifications", "Thông báo"), "/customer/notifications"), new Link(m("menu.warranty", "Bảo hành"), "/customer/warranty"), new Link(m("menu.testRide", "Lái thử"), "/customer/test-rides"), new Link(m("menu.profile", "Hồ sơ"), "/customer/profile"), new Link(m("menu.favourites", "Yêu thích"), "/favorites"));
+            default -> List.of(new Link(m("menu.orders", "Đơn hàng"), "/customer/orders"),
+                new Link("Xe yêu thích", "/favorites"), new Link("Lịch lái thử", "/customer/test-rides"),
+                new Link("Bảo hành của tôi", "/customer/warranty"), new Link(m("menu.profile", "Hồ sơ"), "/customer/profile"));
         };
         // V26: the receipts menu entry only for staff who may add stock (it sits after the stock page); the page itself says so if someone opens it without the permission
         List<Link> links = new java.util.ArrayList<>(baseLinks);
@@ -138,7 +143,17 @@ public class WorkspaceController {
         return "store/workspace";
     }
 
-    @GetMapping({"/cart", "/favorites", "/checkout", "/checkout/success", "/payment/return", "/support", "/warranty", "/compare", "/chatbot"})
+    @GetMapping("/chatbot")
+    public String chatbotPopup() {
+        return "redirect:/?chat=1";
+    }
+
+    @GetMapping("/compare")
+    public String retiredComparisonPage() {
+        return "redirect:/products";
+    }
+
+    @GetMapping({"/cart", "/favorites", "/checkout", "/checkout/success", "/payment/return", "/support", "/warranty"})
     public String customerFlow(HttpServletRequest request, Model model) {
         String path = request.getRequestURI();
         String title = switch (path) {
@@ -149,7 +164,6 @@ public class WorkspaceController {
             case "/payment/return" -> m("flow.paymentResult", "Kết quả thanh toán");
             case "/support" -> m("flow.support", "Hỗ trợ khách hàng");
             case "/warranty" -> m("flow.warranty", "Tra cứu bảo hành");
-            case "/compare" -> m("flow.compare", "So sánh xe");
             default -> m("flow.assistant", "Trợ lý KINETIC");
         };
         String api = switch (path) {

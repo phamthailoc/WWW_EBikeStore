@@ -8,6 +8,7 @@ USE ebike_db;
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS=0;
 
+DROP TABLE IF EXISTS `user_carts`;
 DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -16,11 +17,19 @@ CREATE TABLE `users` (
     password_hash VARCHAR(255) NOT NULL,
     first_name VARCHAR(100),
     last_name VARCHAR(100),
+    phone_number VARCHAR(20),
     is_active TINYINT(1) DEFAULT TRUE,
     is_verified TINYINT(1) DEFAULT FALSE,
     email_verified_at DATETIME,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `user_carts` (
+    user_id BIGINT PRIMARY KEY,
+    items_json LONGTEXT NOT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user_carts_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `roles`;
@@ -192,6 +201,7 @@ CREATE TABLE `showrooms` (
     is_active TINYINT(1) NOT NULL DEFAULT TRUE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+DROP TABLE IF EXISTS `order_bulk_verifications`;
 DROP TABLE IF EXISTS `orders`;
 CREATE TABLE `orders` (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -213,7 +223,16 @@ CREATE TABLE `orders` (
     cancellation_requested_at DATETIME,
     cancellation_reviewed_at DATETIME,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_orders_bulk_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `order_bulk_verifications` (
+    order_id BIGINT PRIMARY KEY,
+    batch_key VARCHAR(64) NOT NULL,
+    verified_by VARCHAR(100) NOT NULL,
+    verified_at DATETIME NOT NULL,
+    CONSTRAINT fk_bulk_verification_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `order_items`;

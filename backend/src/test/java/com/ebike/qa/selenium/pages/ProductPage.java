@@ -18,7 +18,6 @@ public class ProductPage extends Page {
     public static final By STOCK_HINT = By.id("stockHint");
     public static final By NOTICE = By.id("productNotice");
     public static final By FAVOURITE = By.id("addFavorite");
-    public static final By COMPARE = By.id("addCompare");
     public static final By TEST_RIDE = By.id("bookTestRide");
     public static final By MAIN_IMAGE = By.id("productImage");
     public static final By CAPTION = By.id("photoCaption");

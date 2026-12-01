@@ -81,7 +81,7 @@ class WebErrorPagesTest {
             .andExpect(view().name("store/error"))
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
             .andReturn().getResponse().getContentAsString();
-        assertTrue(html.contains("<header class=\"top\">"), "the normal header");
+        assertTrue(html.contains("<header class=\"top storefront-top\">"), "the normal header");
         assertTrue(html.contains("Không tìm thấy sản phẩm."), "the reason");
         assertTrue(html.contains("href=\"/products\""), "a way back to the catalogue");
         assertFalse(html.trim().startsWith("{"));
@@ -103,7 +103,7 @@ class WebErrorPagesTest {
             .andExpect(view().name("store/error"))
             .andReturn().getResponse().getContentAsString();
         assertTrue(html.contains("page"), "names the parameter");
-        assertTrue(html.contains("<header class=\"top\">"));
+        assertTrue(html.contains("<header class=\"top storefront-top\">"));
     }
 
     @Test

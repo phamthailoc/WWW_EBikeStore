@@ -57,3 +57,6 @@ __pycache__/
 
 # Mails captured by the QA fake SMTP sink (contain OTP codes and test addresses)
 /QA/tools/mails/
+
+# Uploaded product images
+/backend/uploads/

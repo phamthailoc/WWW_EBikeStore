@@ -149,11 +149,6 @@ class PublicPagesTest extends QaBase {
         for (var a : ui.all(By.cssSelector("#chatlog .chat-cards a"))) assertTrue(a.getDomAttribute("href").startsWith("/product/"));
     }
 
-    @Test
-    void comparePageWithoutBikesExplainsItself() {
-        ui.open("/compare");
-        ui.until(d -> ui.textOf(By.id("flow-extra")).contains("Chưa có mẫu xe để so sánh."));
-    }
 
     @Test
     void favouritesPageSendsAGuestToLogin() {

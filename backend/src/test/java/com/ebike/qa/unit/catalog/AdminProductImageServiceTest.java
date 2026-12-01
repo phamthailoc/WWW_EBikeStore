@@ -53,9 +53,7 @@ class AdminProductImageServiceTest {
         product = Fixtures.product(5, "Bike", "100");
         when(products.findById(5L)).thenReturn(Optional.of(product));
         when(storage.getProductImagePrefix()).thenReturn("/products/");
-        when(storage.getBucket()).thenReturn("bucket");
-        when(storage.getRegion()).thenReturn("ap-1");
-        when(storage.upload(anyString(), any(byte[].class), anyString())).thenAnswer(i -> "https://cdn/" + i.getArgument(0));
+        when(storage.upload(anyString(), any(byte[].class), anyString())).thenAnswer(i -> "/uploads/" + i.getArgument(0));
         when(images.save(any(ProductImage.class))).thenAnswer(i -> i.getArgument(0));
     }
 
@@ -111,10 +109,10 @@ class AdminProductImageServiceTest {
         assertThat(dto.sortOrder()).isZero();
         assertThat(dto.primaryImage()).isFalse();
         assertThat(dto.status()).isEqualTo(ProductImageStatus.ACTIVE);
-        assertThat(dto.storageProvider()).isEqualTo(StorageProvider.S3);
-        assertThat(dto.storageBucket()).isEqualTo("bucket");
+        assertThat(dto.storageProvider()).isEqualTo(StorageProvider.LOCAL);
+        assertThat(dto.storageBucket()).isNull();
         assertThat(dto.s3Key()).startsWith("products/5/gallery/").endsWith("-front-view.png");
-        assertThat(dto.imageUrl()).isEqualTo("https://cdn/" + dto.s3Key());
+        assertThat(dto.imageUrl()).isEqualTo("/uploads/" + dto.s3Key());
     }
 
     @Test
@@ -188,8 +186,8 @@ class AdminProductImageServiceTest {
     @Test
     void vietnameseAndMissingFilenamesGetASafeName() {
         assertThat(upload(png("ảnh xe.png", new byte[] {1}), null, null, null).s3Key()).matches("products/5/gallery/[0-9a-f-]{36}-[A-Za-z0-9._-]+");
-        assertThat(upload(png(null, new byte[] {1}), null, null, null).s3Key()).endsWith("-image.bin");
-        assertThat(upload(png("   ", new byte[] {1}), null, null, null).s3Key()).endsWith("-image.bin");
+        assertThat(upload(png(null, new byte[] {1}), null, null, null).s3Key()).endsWith("-image.png");
+        assertThat(upload(png("   ", new byte[] {1}), null, null, null).s3Key()).endsWith("-image.png");
     }
 
     @Test
@@ -325,16 +323,16 @@ class AdminProductImageServiceTest {
 
     @Test
     void replacingTheFileUploadsFirstThenDeletesTheOldObject() {
-        ProductImage image = stored(1, "old/key", StorageProvider.S3);
+        ProductImage image = stored(1, "old/key", StorageProvider.LOCAL);
         AdminProductImageDto dto = service.updateImage(1L, png("new.png", new byte[] {9}), null, null, null);
         assertThat(dto.s3Key()).isNotEqualTo("old/key");
-        verify(storage).delete("old/key");
-        assertThat(image.getImageUrl()).startsWith("https://cdn/");
+        verify(storage).deleteAfterCommit("old/key");
+        assertThat(image.getImageUrl()).startsWith("/uploads/");
     }
 
     @Test
     void replacingALocalImageDoesNotTouchS3Delete() {
-        stored(1, "old/key", StorageProvider.LOCAL);
+        stored(1, null, StorageProvider.LOCAL);
         service.updateImage(1L, png("new.png", new byte[] {9}), null, null, null);
         verify(storage, never()).delete(anyString());
     }
@@ -394,23 +392,22 @@ class AdminProductImageServiceTest {
     // ---- delete
 
     @Test
-    void deleteMarksPendingThenDeletedAndRemovesTheS3Object() {
-        ProductImage image = stored(1, "k", StorageProvider.S3);
+    void deleteMarksDeletedAndSchedulesLocalFileRemoval() {
+        ProductImage image = stored(1, "k", StorageProvider.LOCAL);
         image.setPrimaryImage(true);
         service.deleteImage(1L);
-        verify(storage).delete("k");
+        verify(storage).deleteAfterCommit("k");
         assertThat(image.getStatus()).isEqualTo(ProductImageStatus.DELETED);
         assertThat(image.getDeletedAt()).isNotNull();
         assertThat(image.getPrimaryImage()).isFalse();
     }
 
     @Test
-    void s3FailureOnDeleteKeepsTheImageHiddenAsPendingDeleteAndReturns502() {
+    void legacyS3ImageDeletionOnlyUpdatesMetadata() {
         ProductImage image = stored(1, "k", StorageProvider.S3);
-        doThrow(new RuntimeException("s3 down")).when(storage).delete("k");
-        status(() -> service.deleteImage(1L), HttpStatus.BAD_GATEWAY);
-        assertThat(image.getStatus()).isEqualTo(ProductImageStatus.PENDING_DELETE);
-        assertThat(image.getDeletedAt()).isNotNull();
+        service.deleteImage(1L);
+        assertThat(image.getStatus()).isEqualTo(ProductImageStatus.DELETED);
+        verify(storage, never()).deleteAfterCommit(anyString());
     }
 
     @Test

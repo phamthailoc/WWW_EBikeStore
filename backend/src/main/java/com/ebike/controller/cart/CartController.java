@@ -1,7 +1,8 @@
 package com.ebike.controller.cart;
 
 import com.ebike.dto.cart.CartLine;
-import com.ebike.service.cart.SessionCartService;
+import com.ebike.service.cart.CartService;
+import org.springframework.security.core.Authentication;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.util.List;
@@ -13,30 +14,36 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The cart of the current visitor, kept in the server-side HTTP session. */
+/** Guest session cart or the database cart of the authenticated account. */
 @RestController
 @RequestMapping("/api/v1/cart")
 public class CartController {
-    private final SessionCartService cart;
+    private final CartService cart;
 
     private final com.fasterxml.jackson.databind.ObjectMapper mapper;
 
-    public CartController(SessionCartService cart, com.fasterxml.jackson.databind.ObjectMapper mapper) {
+    public CartController(CartService cart, com.fasterxml.jackson.databind.ObjectMapper mapper) {
         this.cart = cart;
         this.mapper = mapper;
     }
 
-    // Only a PUT starts a session: a visitor who never put anything in the cart gets none (and every page view asks).
+    // Reading a cart never starts a session; only a guest PUT needs one.
     @GetMapping
-    public List<CartLine> get(HttpServletRequest request) {
-        return cart.read(request.getSession(false));
+    public org.springframework.http.ResponseEntity<List<CartLine>> get(HttpServletRequest request, Authentication authentication) {
+        return org.springframework.http.ResponseEntity.ok().header("X-Cart-Owner", CartService.ownerKey(authentication))
+            .body(cart.read(request.getSession(false), authentication));
     }
 
     /** A cart of 20 lines is well under 4 KB: at most 8 KB of the body is read, and anything longer is refused before it is parsed. */
     static final int MAX_BODY_BYTES = 8192;
 
     @PutMapping(consumes = org.springframework.http.MediaType.APPLICATION_JSON_VALUE)
-    public List<CartLine> replace(HttpServletRequest request) throws java.io.IOException {
+    public List<CartLine> replace(HttpServletRequest request, Authentication authentication) throws java.io.IOException {
+        String expectedOwner = request.getHeader("X-Cart-Owner");
+        if (expectedOwner != null && !expectedOwner.equals(CartService.ownerKey(authentication))) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.CONFLICT,
+                "Tài khoản đã thay đổi. Giỏ hàng sẽ được tải lại; vui lòng thử thao tác một lần nữa.");
+        }
         if (request.getContentLengthLong() > MAX_BODY_BYTES) {
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Dữ liệu giỏ hàng quá lớn.");
         }
@@ -53,12 +60,17 @@ public class CartController {
         if (lines == null) {
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Giỏ hàng không hợp lệ.");
         }
-        return cart.replace(request.getSession(true), lines);
+        HttpSession session = request.getSession(!CartService.isSignedIn(authentication));
+        return cart.replace(session, lines, authentication);
     }
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void clear(HttpServletRequest request) {
-        cart.clear(request.getSession(false));
+    public void clear(HttpServletRequest request, Authentication authentication) {
+        String expectedOwner = request.getHeader("X-Cart-Owner");
+        if (expectedOwner != null && !expectedOwner.equals(CartService.ownerKey(authentication))) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.CONFLICT, "Tài khoản đã thay đổi. Vui lòng tải lại giỏ hàng.");
+        }
+        cart.clear(request.getSession(false), authentication);
     }
 }

@@ -11,6 +11,7 @@ public record UserProfileResponse(
     Boolean active,
     Boolean verified,
     Set<String> roles,
-    Set<String> permissions
+    Set<String> permissions,
+    String phoneNumber
 ) {
 }

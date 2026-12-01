@@ -97,6 +97,27 @@ class SeoPagesTest {
         when(products.getFilterOptions()).thenReturn(new ProductFilterOptionsDto(List.of("Kinetic"), List.of("E_SCOOTER"), List.of("LFP")));
     }
 
+    @Test
+    void retiredComparisonPageRedirectsToCatalog() throws Exception {
+        var response = vietnamese.perform(get("/compare")).andReturn().getResponse();
+        assertEquals(302, response.getStatus());
+        assertEquals("/products", response.getRedirectedUrl());
+    }
+
+    @Test
+    void storefrontProvidesSearchAndPopupWithoutDuplicateHeaderLinks() throws Exception {
+        String html = content(vietnamese, "/");
+        String header = html.substring(html.indexOf("<header"), html.indexOf("</header>"));
+        assertTrue(header.contains("class=\"header-search\""));
+        assertTrue(header.contains("type=\"submit\""));
+        assertFalse(header.contains("href=\"/chatbot\""));
+        assertFalse(header.contains("href=\"/favorites\""));
+        assertTrue(html.contains("/js/chat-widget.js"));
+        var response = vietnamese.perform(get("/chatbot")).andReturn().getResponse();
+        assertEquals(302, response.getStatus());
+        assertEquals("/?chat=1", response.getRedirectedUrl());
+    }
+
     private static String content(MockMvc mvc, String path) throws Exception {
         return mvc.perform(get(path)).andReturn().getResponse().getContentAsString();
     }
@@ -215,7 +236,7 @@ class SeoPagesTest {
 
     @Test
     void privatePagesCarryNoindexAndSupportAndWarrantyCarryShareTags() throws Exception {
-        for (String path : List.of("/login", "/auth", "/signup", "/cart", "/checkout", "/checkout/success", "/payment/return", "/favorites", "/compare", "/chatbot", "/customer", "/manager", "/admin")) {
+        for (String path : List.of("/login", "/auth", "/signup", "/cart", "/checkout", "/checkout/success", "/payment/return", "/favorites", "/customer/orders", "/manager", "/admin")) {
             String html = content(vietnamese, path);
             assertTrue(html.contains("<meta name=\"robots\" content=\"noindex"), path + " is marked noindex");
         }
@@ -228,6 +249,31 @@ class SeoPagesTest {
             assertTrue(html.contains("<meta property=\"og:url\" content=\"" + BASE + path + "\">"), path);
             assertTrue(html.contains("<meta property=\"og:image\" content=\"" + BASE + "/images/og-default.png\">"), path);
         }
+    }
+
+    @Test
+    void customerHomeAndOldPaymentMenuOpenOrders() throws Exception {
+        for (String path : List.of("/customer", "/customer/payments")) {
+            String redirect = vietnamese.perform(get(path)).andReturn().getResponse().getRedirectedUrl();
+            assertEquals("/customer/orders", redirect);
+        }
+    }
+
+    @Test
+    void customerAccountUsesShoppingHeaderAndFivePrivateLinks() throws Exception {
+        String html = vietnamese.perform(get("/customer/orders")
+                .flashAttr("accountHome", "/customer").flashAttr("accountDisplayName", "Lộc"))
+            .andReturn().getResponse().getContentAsString();
+        assertEquals(1, html.split("<header ", -1).length - 1);
+        assertTrue(html.contains("account-dropdown"));
+        assertTrue(html.contains("ph-bell"));
+        assertTrue(html.contains("Lộc"));
+        assertTrue(html.contains("Bảo hành của tôi"));
+        assertTrue(html.contains("data-account-logout"));
+        assertTrue(html.contains("id=\"contact\""));
+        assertFalse(html.contains("customer-menu-secondary"));
+        assertFalse(html.contains("href=\"/customer/payments\""));
+        assertFalse(html.contains("href=\"/customer\""));
     }
 
     @Test

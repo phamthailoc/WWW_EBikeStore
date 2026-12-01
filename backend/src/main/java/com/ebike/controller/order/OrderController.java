@@ -29,9 +29,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrderController {
 
     private final OrderService orderService;
-    private final com.ebike.service.cart.SessionCartService sessionCart;
+    private final com.ebike.service.cart.CartService sessionCart;
 
-    public OrderController(OrderService orderService, com.ebike.service.cart.SessionCartService sessionCart) {
+    public OrderController(OrderService orderService, com.ebike.service.cart.CartService sessionCart) {
         this.sessionCart = sessionCart;
         this.orderService = orderService;
     }
@@ -61,17 +61,15 @@ public class OrderController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @org.springframework.transaction.annotation.Transactional
     public OrderResponse createOrder(@RequestBody OrderCreateRequest request, Authentication authentication,
                                     @org.springframework.web.bind.annotation.RequestHeader(value = "X-Cart-Checkout", required = false) String fromCart,
                                     jakarta.servlet.http.HttpServletRequest http) {
+        if ("1".equals(fromCart)) sessionCart.lockForCheckout(authentication);
         OrderResponse created = orderService.createOrder(request, authentication);
-        // Checkout of the cart (not "buy now") takes the bought quantities out of the session cart. The order exists already, so a failure here must not fail the request.
+        // Database cart and order commit together. Guest session changes are deferred until commit.
         if ("1".equals(fromCart)) {
-            try {
-                sessionCart.removePurchased(http.getSession(false), request.items());
-            } catch (RuntimeException exception) {
-                org.slf4j.LoggerFactory.getLogger(OrderController.class).warn("Could not update the session cart after order {}", created.id(), exception);
-            }
+            sessionCart.removePurchased(http.getSession(false), request.items(), authentication);
         }
         return created;
     }

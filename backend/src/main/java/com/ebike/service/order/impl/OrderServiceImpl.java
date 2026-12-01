@@ -289,21 +289,6 @@ public class OrderServiceImpl implements OrderService {
         return toResponse(saved);
     }
 
-    // The steps a staff member may take from each status. A cancelled or delivered order is final.
-    // After PROCESSING the path depends on how the customer gets the bike: home delivery goes through SHIPPED,
-    // store pickup waits in READY_FOR_PICKUP until the customer collects it.
-    private static List<OrderStatus> nextStatuses(Order order) {
-        boolean pickup = order.getShipment() != null && order.getShipment().getPickupShowroom() != null;
-        return switch (order.getStatus()) {
-            case PENDING -> List.of(OrderStatus.CONFIRMED, OrderStatus.CANCELLED);
-            case CONFIRMED -> List.of(OrderStatus.PROCESSING, OrderStatus.CANCELLED);
-            case PROCESSING -> List.of(pickup ? OrderStatus.READY_FOR_PICKUP : OrderStatus.SHIPPED, OrderStatus.CANCELLED);
-            case READY_FOR_PICKUP -> List.of(OrderStatus.DELIVERED, OrderStatus.CANCELLED);
-            case SHIPPED -> List.of(OrderStatus.DELIVERED);
-            default -> List.of();
-        };
-    }
-
     @Override
     @Transactional
     @CacheEvict(cacheNames = {
@@ -312,7 +297,7 @@ public class OrderServiceImpl implements OrderService {
     }, allEntries = true)
     public OrderResponse updateOrderStatus(Long id, OrderStatusUpdateRequest request, Authentication authentication) {
         if (request == null || request.status() == null || request.status().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn trạng thái.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn trạng thái đơn hàng.");
         }
 
         Order order = orderRepository.findLockedById(id)
@@ -326,42 +311,10 @@ public class OrderServiceImpl implements OrderService {
         }
 
         OrderStatus previousStatus = order.getStatus();
-        if (nextStatus == OrderStatus.CONFIRMED && order.getPayment() != null && order.getPayment().getPaymentMethod() == PaymentMethod.INSTALLMENT) {
-            // V24: the staff confirm an instalment order only once the application is approved and the down payment is in (paying it confirms the order by
-            // itself, and confirming earlier would take the order out of PENDING and with it the customer's way to pay)
-            boolean approved = installments.findByOrderId(order.getId()).map(a -> InstallmentApplication.APPROVED.equals(a.getStatus())).orElse(false);
-            if (!approved) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hồ sơ trả góp chưa được duyệt nên chưa xác nhận được đơn hàng.");
-            }
-            if (order.getPayment().getPaymentStatus() != PaymentStatus.PAID) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Khoản trả trước chưa được thanh toán nên chưa xác nhận được đơn hàng.");
-            }
+        // Keep cancelled orders closed: their stock has already been returned.
+        if (previousStatus == OrderStatus.CANCELLED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể cập nhật đơn hàng đã hủy.");
         }
-        if (!nextStatuses(order).contains(nextStatus)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể chuyển đơn hàng từ " + order.getStatus() + " sang " + nextStatus + ".");
-        }
-
-        LocalDateTime cancellableAt = order.getStatus() == OrderStatus.READY_FOR_PICKUP ? order.getPickupDeadlineAt() : null;
-        if (nextStatus == OrderStatus.CANCELLED && cancellableAt != null && LocalDateTime.now().isBefore(cancellableAt)) {
-            // The customer was told the bike is ready; give them the full hold period before the store gives it up.
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Đơn đang chờ khách lấy xe, chỉ được hủy sau "
-                + cancellableAt.format(DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy")));
-        }
-
-        // The numbers are needed before the bike leaves the store: when it ships, or when a pickup customer collects it.
-        // An order already SHIPPED has left (one shipped before V18 has no numbers), so delivering it is not blocked,
-        // the same as the shipment form in ManagerServiceImpl.
-        boolean leavesTheStore = nextStatus == OrderStatus.SHIPPED
-            || (nextStatus == OrderStatus.DELIVERED && order.getStatus() != OrderStatus.SHIPPED);
-        if (leavesTheStore && !OrderUnits.isComplete(order)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, UNITS_REQUIRED);
-        }
-
-        // M-20: the bike is handed over only once it is paid; a pay-later order collected on delivery is marked paid first
-        if (nextStatus == OrderStatus.DELIVERED && isUnpaid(order)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, unpaidMessage(order));
-        }
-
         if (nextStatus == OrderStatus.CANCELLED) {
             // Same effects as a customer cancelling: reason saved, pending payment closed, stock returned.
             cancelOrder(order, request.reason(), getAuthenticatedUserOrNull(authentication), "Cancelled by staff");
@@ -670,20 +623,6 @@ public class OrderServiceImpl implements OrderService {
         cancelOrder(order, request == null ? null : request.reason(), currentUser, "Cancelled by customer");
 
         return toResponse(orderRepository.save(order));
-    }
-
-    /** True when the money has not been collected (a missing payment row counts: an online order has none until the customer starts paying). */
-    public static boolean isUnpaid(Order order) {
-        return order.getPayment() == null || order.getPayment().getPaymentStatus() != PaymentStatus.PAID;
-    }
-
-    /** The 400 text for a hand-over of an unpaid order, by how the customer was to pay. */
-    public static String unpaidMessage(Order order) {
-        PaymentMethod method = order.getPayment() == null ? null : order.getPayment().getPaymentMethod();
-        if (method == PaymentMethod.PAY_LATER || method == PaymentMethod.INSTALLMENT) {
-            return "Đơn hàng chưa được thanh toán nên chưa chuyển sang đã giao/đã nhận được. Hãy vào mục Thanh toán, bấm \"Xác nhận đã thu\" cho khoản của đơn này rồi thử lại.";
-        }
-        return "Khách chưa thanh toán trực tuyến cho đơn này nên chưa giao hoặc bàn giao xe được.";
     }
 
     @Override

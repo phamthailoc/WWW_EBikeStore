@@ -201,25 +201,25 @@ class InstallmentOrderTest {
         InstallmentApplication application = new InstallmentApplication();
         application.setOrder(order);
         application.setStatus(applicationStatus);
-        when(installments.findByOrderId(10L)).thenReturn(Optional.of(application));
+        org.mockito.Mockito.lenient().when(installments.findByOrderId(10L)).thenReturn(Optional.of(application));
         when(orders.findLockedById(10L)).thenReturn(Optional.of(order));
         return order;
     }
 
     @Test
-    void theStaffCannotConfirmAnInstalmentOrderBeforeItsApplicationIsApproved() {
+    void mainFlowStaffCanConfirmBeforeApplicationApproval() {
         Order order = pendingInstalmentOrder(InstallmentApplication.PENDING);
-        Authentication staff = auth("quanly", "ROLE_MANAGER");
-        assertEquals(HttpStatus.BAD_REQUEST, refused(() -> service.updateOrderStatus(10L, new OrderStatusUpdateRequest("CONFIRMED"), staff)).getStatusCode());
-        assertEquals(OrderStatus.PENDING, order.getStatus());
+        when(orders.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        service.updateOrderStatus(10L, new OrderStatusUpdateRequest("CONFIRMED"), auth("quanly", "ROLE_MANAGER"));
+        assertEquals(OrderStatus.CONFIRMED, order.getStatus());
     }
 
     @Test
-    void theStaffCannotConfirmAnApprovedInstalmentOrderBeforeTheDownPaymentIsIn() {
+    void mainFlowStaffCanConfirmBeforeDownPayment() {
         Order order = pendingInstalmentOrder(InstallmentApplication.APPROVED);
-        Authentication staff = auth("quanly", "ROLE_MANAGER");
-        assertEquals(HttpStatus.BAD_REQUEST, refused(() -> service.updateOrderStatus(10L, new OrderStatusUpdateRequest("CONFIRMED"), staff)).getStatusCode());
-        assertEquals(OrderStatus.PENDING, order.getStatus());
+        when(orders.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        service.updateOrderStatus(10L, new OrderStatusUpdateRequest("CONFIRMED"), auth("quanly", "ROLE_MANAGER"));
+        assertEquals(OrderStatus.CONFIRMED, order.getStatus());
     }
 
     @Test
