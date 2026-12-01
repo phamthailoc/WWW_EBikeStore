@@ -49,6 +49,7 @@ public class AccountErasure {
     private final TestRideBookingRepository testRides;
     private final InstallmentApplicationRepository installments;
     private final UserRepository users;
+    private final com.ebike.repository.user.UserCartRepository carts;
     private final ProductReviewService reviews;
     private final PasswordEncoder passwordEncoder;
     /** The showroom's clock ({@code app.time-zone}): the cancellation stamps match the booking times, which are the showroom's local time. */
@@ -66,6 +67,7 @@ public class AccountErasure {
         UserRepository users,
         ProductReviewService reviews,
         PasswordEncoder passwordEncoder,
+        com.ebike.repository.user.UserCartRepository carts,
         @Value("${app.time-zone:Asia/Ho_Chi_Minh}") String timeZone
     ) {
         this.addresses = addresses;
@@ -77,6 +79,7 @@ public class AccountErasure {
         this.testRides = testRides;
         this.installments = installments;
         this.users = users;
+        this.carts = carts;
         this.reviews = reviews;
         this.passwordEncoder = passwordEncoder;
         this.clock = Clock.system(ZoneId.of(timeZone));
@@ -99,6 +102,7 @@ public class AccountErasure {
             throw new ResponseStatusException(HttpStatus.CONFLICT, byOwner ? "Bạn còn đơn mua trả góp đang chờ duyệt hoặc chờ trả trước. Hãy hủy đơn đó trong mục Đơn hàng trước khi xóa tài khoản." : "Khách này còn hồ sơ trả góp đang mở (chờ duyệt hoặc chờ trả trước). Hãy từ chối hồ sơ hoặc hủy đơn trước khi xóa tài khoản.");
         }
         addresses.deleteAll(addresses.findByUserId(id));
+        carts.deleteById(id);
         favorites.deleteAll(favorites.findByUserId(id));
         preferences.findByUserId(id).ifPresent(preferences::delete);
         notifications.deleteAll(notifications.findByUserIdOrderByCreatedAtDesc(id));
@@ -122,6 +126,7 @@ public class AccountErasure {
         user.setEmail("deleted_" + id + "@deleted.invalid");
         user.setFirstName("Tài khoản");
         user.setLastName("đã xóa");
+        user.setPhoneNumber(null);
         user.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
         user.setVerified(false);
         user.setEmailVerifiedAt(null);

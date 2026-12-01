@@ -35,7 +35,7 @@ class AccountErasureTestRideTest {
         AccountErasure erasure = new AccountErasure(
             mock(UserAddressRepository.class), mock(UserFavoriteRepository.class), mock(UserPreferenceRepository.class),
             mock(NotificationRepository.class), mock(StockAlertRepository.class), mock(WarrantyClaimRepository.class), testRides, mock(com.ebike.repository.installment.InstallmentApplicationRepository.class),
-            users, mock(ProductReviewService.class), mock(PasswordEncoder.class), "Asia/Ho_Chi_Minh");
+            users, mock(ProductReviewService.class), mock(PasswordEncoder.class), org.mockito.Mockito.mock(com.ebike.repository.user.UserCartRepository.class), "Asia/Ho_Chi_Minh");
         User user = new User();
         user.setId(42L);
 
@@ -57,7 +57,7 @@ class AccountErasureTestRideTest {
         AccountErasure erasure = new AccountErasure(
             mock(UserAddressRepository.class), mock(UserFavoriteRepository.class), mock(UserPreferenceRepository.class),
             mock(NotificationRepository.class), mock(StockAlertRepository.class), mock(WarrantyClaimRepository.class), testRides, mock(com.ebike.repository.installment.InstallmentApplicationRepository.class),
-            mock(UserRepository.class), mock(ProductReviewService.class), mock(PasswordEncoder.class), zone.getId());
+            mock(UserRepository.class), mock(ProductReviewService.class), mock(PasswordEncoder.class), mock(com.ebike.repository.user.UserCartRepository.class), zone.getId());
         User user = new User();
         user.setId(7L);
 
