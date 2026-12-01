@@ -64,7 +64,7 @@ public class Product {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    /** Name and description without accents (lower case): what the shop search compares with. Kept up to date by the callbacks below. */
+    /** Name, description, category and brand without accents (lower case): what the shop search compares with. Kept up to date by the callbacks below. */
     @Column(name = "search_text", columnDefinition = "TEXT")
     private String searchText;
 
@@ -97,7 +97,18 @@ public class Product {
 
     /** What search_text must hold for the current name and description. */
     public String expectedSearchText() {
-        return SearchTextFolder.fold(name + " " + (description == null ? "" : description));
+        StringBuilder text = new StringBuilder(name + " " + (description == null ? "" : description));
+        // The category and brand are searchable too ("xe may" finds the category "Xe máy điện"). They are read when the text is built;
+        // a brand set after the product was first saved reaches search_text at the next update or application start.
+        String categoryName = category == null ? null : category.getName();
+        String brand = specification == null ? null : specification.getBrand();
+        if (categoryName != null && !categoryName.isBlank()) {
+            text.append(' ').append(categoryName);
+        }
+        if (brand != null && !brand.isBlank()) {
+            text.append(' ').append(brand);
+        }
+        return SearchTextFolder.fold(text.toString());
     }
 
     public String getSearchText() {

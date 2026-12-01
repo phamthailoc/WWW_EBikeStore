@@ -27,6 +27,7 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.jpa.domain.Specification;
@@ -44,6 +45,7 @@ public class ProductService {
 
     /** Escape character of the search LIKE (not a backslash: MariaDB also treats a backslash in a string literal as an escape). */
     private static final char LIKE_ESCAPE = '!';
+    private static final int MAX_SEARCH_TERMS = 8;
     /** Vietnamese alphabet order for the name sort (A, Á, B ... D, Đ, E). */
     private static final Collator VIETNAMESE_COLLATOR = Collator.getInstance(new Locale("vi", "VN"));
 
@@ -200,9 +202,16 @@ public class ProductService {
 
     private Specification<Product> nameOrDescriptionContains(String queryText) {
         return (root, query, criteriaBuilder) -> {
-            String folded = SearchTextFolder.fold(queryText).trim();
-            String pattern = "%" + SearchTextFolder.escapeLike(folded, LIKE_ESCAPE) + "%";
-            return criteriaBuilder.like(root.<String>get("searchText"), pattern, LIKE_ESCAPE);
+            // Every word must appear somewhere in name, description, category or brand (in any order), so "xe may" finds "Xe máy điện".
+            List<Predicate> parts = new ArrayList<>();
+            for (String term : SearchTextFolder.fold(queryText).trim().split("\s+")) {
+                if (term.isEmpty() || parts.size() >= MAX_SEARCH_TERMS) {
+                    continue;
+                }
+                String pattern = "%" + SearchTextFolder.escapeLike(term, LIKE_ESCAPE) + "%";
+                parts.add(criteriaBuilder.like(root.<String>get("searchText"), pattern, LIKE_ESCAPE));
+            }
+            return parts.size() == 1 ? parts.get(0) : criteriaBuilder.and(parts.toArray(new Predicate[0]));
         };
     }
 
