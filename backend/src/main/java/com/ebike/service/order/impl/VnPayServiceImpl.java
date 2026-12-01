@@ -370,6 +370,7 @@ public class VnPayServiceImpl implements VnPayService {
     }
 
     private boolean isValidSignature(Map<String, String> params) {
+        if (!properties.isConfigured()) return false;
         String providedHash = params.get("vnp_SecureHash");
         if (providedHash == null || providedHash.isBlank()) {
             return false;
@@ -378,7 +379,9 @@ public class VnPayServiceImpl implements VnPayService {
         signedParams.remove("vnp_SecureHash");
         signedParams.remove("vnp_SecureHashType");
         String calculatedHash = VnPayUtil.hmacSHA512(properties.getHashSecret(), VnPayUtil.buildQuery(signedParams));
-        return calculatedHash.equalsIgnoreCase(providedHash);
+        return java.security.MessageDigest.isEqual(
+            calculatedHash.getBytes(java.nio.charset.StandardCharsets.US_ASCII),
+            providedHash.toLowerCase(Locale.ROOT).getBytes(java.nio.charset.StandardCharsets.US_ASCII));
     }
 
     private boolean isGatewaySuccess(Map<String, String> params) {
