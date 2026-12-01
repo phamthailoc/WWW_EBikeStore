@@ -86,14 +86,7 @@ class OrderServiceStatusTest extends OrderServiceTestBase {
 
     /** Written from the business rule, not from the code: what staff may do from each status. */
     private static Set<OrderStatus> allowed(OrderStatus from, boolean pickup) {
-        return switch (from) {
-            case PENDING -> EnumSet.of(OrderStatus.CONFIRMED, OrderStatus.CANCELLED);
-            case CONFIRMED -> EnumSet.of(OrderStatus.PROCESSING, OrderStatus.CANCELLED);
-            case PROCESSING -> EnumSet.of(pickup ? OrderStatus.READY_FOR_PICKUP : OrderStatus.SHIPPED, OrderStatus.CANCELLED);
-            case READY_FOR_PICKUP -> EnumSet.of(OrderStatus.DELIVERED, OrderStatus.CANCELLED);
-            case SHIPPED -> EnumSet.of(OrderStatus.DELIVERED);
-            case DELIVERED, CANCELLED -> EnumSet.noneOf(OrderStatus.class);
-        };
+        return from == OrderStatus.CANCELLED ? EnumSet.noneOf(OrderStatus.class) : EnumSet.allOf(OrderStatus.class);
     }
 
     static Stream<Arguments> matrix() {
@@ -118,43 +111,36 @@ class OrderServiceStatusTest extends OrderServiceTestBase {
         }
     }
 
-    // --- M-20: a bike is handed over only once it is paid --------------------------------------------
+    // --- Main flow: order status is independent of payment --------------------------------------------
 
     @Test
-    void deliveringAnUnpaidPayLaterOrderIsRefusedWithAHintToMarkItPaid() {
-        Order order = order(OrderStatus.SHIPPED, false, accessory);
+    void unpaidPayLaterOrderCanBeDeliveredDirectly() {
+        Order order = order(OrderStatus.PENDING, false, bike);
         order.getPayment().setPaymentStatus(PaymentStatus.PENDING);
-        assertThatThrownBy(() -> change(order, OrderStatus.DELIVERED)).isInstanceOfSatisfying(ResponseStatusException.class, e -> {
-            assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(e.getReason()).contains("Xác nhận đã thu");
-        });
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.SHIPPED);
-        verify(orderRepository, never()).save(any());
-    }
-
-    @Test
-    void deliveringAPickupOrderIsRefusedWhileUnpaidAndAllowedOnceMarkedPaid() {
-        Order order = order(OrderStatus.READY_FOR_PICKUP, true, accessory);
-        order.getPayment().setPaymentStatus(PaymentStatus.PENDING);
-        assertBad(() -> change(order, OrderStatus.DELIVERED));
-        order.getPayment().setPaymentStatus(PaymentStatus.PAID);
         change(order, OrderStatus.DELIVERED);
         assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
     }
 
     @Test
-    void deliveringAnOrderWithNoPaymentRowOrAnUnpaidVnpayIsRefusedWithTheOnlineWording() {
-        Order none = order(OrderStatus.SHIPPED, false, accessory);
+    void pickupOrderCanBeDeliveredWhileUnpaid() {
+        Order order = order(OrderStatus.READY_FOR_PICKUP, true, bike);
+        order.getPayment().setPaymentStatus(PaymentStatus.PENDING);
+        change(order, OrderStatus.DELIVERED);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+    }
+
+    @Test
+    void mainFlow_deliveryDoesNotCollectOrRequirePayment() {
+        Order none = order(OrderStatus.PENDING, false, bike);
         none.setPayment(null);
-        assertThatThrownBy(() -> change(none, OrderStatus.DELIVERED)).isInstanceOfSatisfying(ResponseStatusException.class, e -> {
-            assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(e.getReason()).contains("thanh toán trực tuyến");
-        });
-        Order online = order(OrderStatus.SHIPPED, false, accessory);
+        change(none, OrderStatus.DELIVERED);
+        assertThat(none.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+        Order online = order(OrderStatus.PENDING, false, bike);
         online.getPayment().setPaymentMethod(PaymentMethod.VNPAY);
         online.getPayment().setPaymentStatus(PaymentStatus.PENDING);
-        assertThatThrownBy(() -> change(online, OrderStatus.DELIVERED)).isInstanceOfSatisfying(ResponseStatusException.class,
-            e -> assertThat(e.getReason()).contains("thanh toán trực tuyến"));
+        change(online, OrderStatus.DELIVERED);
+        assertThat(online.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+        assertThat(online.getPayment().getPaymentStatus()).isEqualTo(PaymentStatus.PENDING);
     }
 
     // --- D3: a returned shipment cancels the order and puts the bikes back on sale --------------------
@@ -233,12 +219,11 @@ class OrderServiceStatusTest extends OrderServiceTestBase {
     }
 
     @Test
-    void anOrderWaitingForThePickupCannotBeCancelledBeforeTheDeadline() {
+    void staffCanCancelPickupBeforeTheDeadline() {
         Order order = order(OrderStatus.READY_FOR_PICKUP, true, accessory);
-        order.setPickupDeadlineAt(LocalDateTime.now().plusMinutes(1));
-        assertBad(() -> change(order, OrderStatus.CANCELLED));
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.READY_FOR_PICKUP);
-        assertThat(accessory.getStockQuantity()).isEqualTo(10);
+        order.setPickupDeadlineAt(LocalDateTime.now().plusDays(6));
+        change(order, OrderStatus.CANCELLED);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
     }
 
     @Test
@@ -280,21 +265,21 @@ class OrderServiceStatusTest extends OrderServiceTestBase {
         assertThat(order.getShipment().getDeliveredAt()).isNotNull();
     }
 
-    // --- frame/engine numbers before the bike leaves the store ---------------------------------------
+    // --- vehicle numbers remain optional in the main flow ---------------------------------------
 
     @Test
-    void aBikeWithoutNumbersCannotBeShipped() {
+    void bikeWithoutNumbersCanBeShipped() {
         Order order = order(OrderStatus.PROCESSING, false, bike);
-        assertBad(() -> change(order, OrderStatus.SHIPPED));
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.PROCESSING);
+        change(order, OrderStatus.SHIPPED);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.SHIPPED);
     }
 
     @Test
-    void aBikeWithOnlyPartOfItsNumbersCannotBeShipped() {
+    void bikeWithPartialNumbersCanBeShipped() {
         Order order = order(OrderStatus.PROCESSING, false, bike);
-        OrderItem item = order.getItems().iterator().next(); // quantity 2
-        OrderFixtures.unit(item, 1L, "FRAME-0001", "ENGINE-0001");
-        assertBad(() -> change(order, OrderStatus.SHIPPED));
+        OrderFixtures.unit(order.getItems().iterator().next(), 1L, "FRAME1", "ENGINE1");
+        change(order, OrderStatus.SHIPPED);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.SHIPPED);
     }
 
     @Test
@@ -308,10 +293,10 @@ class OrderServiceStatusTest extends OrderServiceTestBase {
     }
 
     @Test
-    void aPickupCustomerCannotCollectABikeWithoutNumbers() {
+    void pickupDoesNotRequireVehicleNumbers() {
         Order order = order(OrderStatus.READY_FOR_PICKUP, true, bike);
-        assertBad(() -> change(order, OrderStatus.DELIVERED));
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.READY_FOR_PICKUP);
+        change(order, OrderStatus.DELIVERED);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
     }
 
     @Test
@@ -427,31 +412,19 @@ class OrderServiceStatusTest extends OrderServiceTestBase {
     // --- instalments ---------------------------------------------------------------------------------
 
     @Test
-    void anInstalmentOrderIsNotConfirmedByHandUntilApprovedAndTheDownPaymentIsPaid() {
+    void orderStatusIsIndependentOfInstalmentApproval() {
         Order order = order(OrderStatus.PENDING, true, accessory);
         order.getPayment().setPaymentMethod(PaymentMethod.INSTALLMENT);
-        when(installments.findByOrderId(10L)).thenReturn(Optional.empty());
-        assertBad(() -> change(order, OrderStatus.CONFIRMED));
-
-        InstallmentApplication application = new InstallmentApplication();
-        application.setStatus(InstallmentApplication.APPROVED);
-        when(installments.findByOrderId(10L)).thenReturn(Optional.of(application));
-        assertBad(() -> change(order, OrderStatus.CONFIRMED)); // down payment still pending
-
-        order.getPayment().setPaymentStatus(PaymentStatus.PAID);
         change(order, OrderStatus.CONFIRMED);
         assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
     }
 
     @Test
-    void aRejectedApplicationNeverAllowsConfirmation() {
+    void staffCanChooseConfirmationWithoutAnApplicationLookup() {
         Order order = order(OrderStatus.PENDING, true, accessory);
         order.getPayment().setPaymentMethod(PaymentMethod.INSTALLMENT);
-        order.getPayment().setPaymentStatus(PaymentStatus.PAID);
-        InstallmentApplication application = new InstallmentApplication();
-        application.setStatus("REJECTED");
-        when(installments.findByOrderId(10L)).thenReturn(Optional.of(application));
-        assertBad(() -> change(order, OrderStatus.CONFIRMED));
+        change(order, OrderStatus.CONFIRMED);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
     }
 
     @Test

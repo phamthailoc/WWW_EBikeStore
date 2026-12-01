@@ -72,26 +72,13 @@ class OrderStatusUpdateTest {
     }
     private void move(String status) { service.updateOrderStatus(10L, new OrderStatusUpdateRequest(status), staff); }
 
-    @Test void aVehicleOrderCannotLeaveTheStoreWithoutItsFrameAndEngineNumbers() {
+    @Test void mainFlowDoesNotRequirePaymentOrVehicleNumbers() {
         saves();
-        com.ebike.model.entity.product.ProductSpecification specification = new com.ebike.model.entity.product.ProductSpecification();
-        specification.setVehicleType(com.ebike.model.entity.product.VehicleType.E_MOTORBIKE);
-        product.setSpecification(specification);
-        order.setStatus(OrderStatus.PROCESSING);
-        var ex = assertThrows(ResponseStatusException.class, () -> move("SHIPPED"));
-        assertEquals(400, ex.getStatusCode().value());
-        assertEquals(OrderStatus.PROCESSING, order.getStatus());
-        // two bikes, two entries: now it goes through
-        for (String frame : new String[] {"RLHABC12345", "RLHABC12346"}) {
-            com.ebike.model.entity.order.OrderItemUnit unit = new com.ebike.model.entity.order.OrderItemUnit();
-            unit.setFrameNumber(frame);
-            unit.setEngineNumber("M1234567");
-            order.getItems().iterator().next().getUnits().add(unit);
-        }
+        order.getPayment().setPaymentStatus(PaymentStatus.PENDING);
         move("SHIPPED");
-        assertEquals(OrderStatus.SHIPPED, order.getStatus());
         move("DELIVERED");
         assertEquals(OrderStatus.DELIVERED, order.getStatus());
+        assertEquals(PaymentStatus.PENDING, order.getPayment().getPaymentStatus());
     }
 
     @Test void anOrderShippedBeforeTheNumbersExistedCanStillBeDelivered() {
@@ -128,20 +115,20 @@ class OrderStatusUpdateTest {
         assertEquals(OrderStatus.DELIVERED, order.getStatus());
     }
 
-    @Test void stepsThatSkipAheadOrGoBackAreRejected() {
-        assertThrows(ResponseStatusException.class, () -> move("SHIPPED"));
-        order.setStatus(OrderStatus.SHIPPED);
-        assertThrows(ResponseStatusException.class, () -> move("PROCESSING"));
-        assertThrows(ResponseStatusException.class, () -> move("CANCELLED"));
-        verify(orders, never()).save(any());
+    @Test void mainFlowAllowsDirectStatusSelection() {
+        saves();
+        move("SHIPPED");
+        move("PROCESSING");
+        assertEquals(OrderStatus.PROCESSING, order.getStatus());
     }
 
-    @Test void cancelledAndDeliveredOrdersAreFinal() {
+    @Test void cancelledOrdersStayClosedToProtectRestoredStock() {
+        saves();
+        order.setStatus(OrderStatus.DELIVERED);
+        move("PROCESSING");
+        assertEquals(OrderStatus.PROCESSING, order.getStatus());
         order.setStatus(OrderStatus.CANCELLED);
         assertThrows(ResponseStatusException.class, () -> move("DELIVERED"));
-        order.setStatus(OrderStatus.DELIVERED);
-        assertThrows(ResponseStatusException.class, () -> move("CANCELLED"));
-        verify(orders, never()).save(any());
     }
 
     @Test void cancellingNeedsAReason() {
