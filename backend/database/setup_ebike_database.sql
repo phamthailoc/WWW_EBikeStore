@@ -1,6 +1,8 @@
 ﻿-- KINETIC E-Bike Store: MariaDB single-database setup
 -- Edited by hand; every change also needs an update_*.sql for existing databases (see README.md).
 -- Run this file in HeidiSQL. Images are referenced by relative local paths.
+-- Chạy nguyên file này (mariadb < file, HeidiSQL hoặc source): tự tạo ebike_db và dựng lại toàn bộ bảng + dữ liệu mẫu. Chạy lại bao nhiêu lần cũng được, nhưng sẽ XÓA dữ liệu cũ trong ebike_db.
+-- Tài khoản mẫu: admin.user / AdminPassword123, manager.user / ManagerPassword123.
 CREATE DATABASE IF NOT EXISTS ebike_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE ebike_db;
 SET NAMES utf8mb4;
