@@ -1,6 +1,6 @@
 # TIẾN ĐỘ SỬA LỖI QA — EBikeStore (Kinetic)
 
-Cập nhật: 29/11/2026 — **hoàn thành B1–B11**. Kế hoạch gốc: `QA/KE_HOACH_SUA_LOI.md`. Danh sách lỗi: `QA/BAO_CAO_KIEM_THU.md` (mục 8: lỗi nào sửa ở PR nào), `QA/findings.md`.
+Cập nhật: 29/11/2026 — **hoàn thành B1–B11**. Kế hoạch gốc: `QA/KE_HOACH_SUA_LOI.md`. Danh sách lỗi: `QA/reports/BAO_CAO_KIEM_THU.md` (mục 8: lỗi nào sửa ở PR nào), `QA/findings.md`.
 
 ## 1. Tóm tắt
 

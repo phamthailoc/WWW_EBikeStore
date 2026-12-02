@@ -117,7 +117,11 @@ class StockLedgerRoundTripTest {
         OrderCreateRequest request = new OrderCreateRequest(null, "Khách Hàng", "0901234567", "checkout@example.com", null,
             null, "123 Nguyễn Trãi, Phường Bến Thành", "PAY_LATER", null, BigDecimal.ZERO, null, false, null,
             List.of(new OrderCreateItemRequest(1L, 3, 11L)), "HOME_DELIVERY", "Hà Nội");
-        service.createOrder(request, null);
+        User buyer = new User();
+        buyer.setId(7L); buyer.setUsername("buyer");
+        when(users.findByUsername("buyer")).thenReturn(Optional.of(buyer));
+        var buyerAuth = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken("buyer", "unused", java.util.List.of());
+        service.createOrder(request, buyerAuth);
         Order order = saved.getValue();
 
         // 8 in stock, 3 sold

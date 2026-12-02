@@ -9,6 +9,6 @@
 - Build thành công, không lỗi cú pháp JavaScript; 20 nhóm kiểm tra Playwright/Edge đạt: menu ẩn mặc định, đúng 5+4 câu, không làm giảm chiều cao hội thoại, không tự gửi, chỉnh sửa trước gửi, đóng/bàn phím, giữ lịch sử, giảm chuyển động; thêm kiểm tra vị trí nút/menu, tự tăng/giảm chiều cao, giới hạn cuộn và thu gọn sau gửi ở 1440px và 390px.
 - Phản hồi API được giả lập trong lượt kiểm tra UI này; không gọi Gemini hoặc thay đổi dữ liệu nghiệp vụ. Đối chiếu request xác nhận chỉ nút Gửi mới gửi đúng nội dung khách đã chỉnh sửa.
 
-Ảnh: [Desktop](log/chat-suggestion-menu-20261202/1440-menu.png), [Mobile](log/chat-suggestion-menu-20261202/390-menu.png), [Câu mẫu trong ô nhập](log/chat-suggestion-menu-20261202/390-draft.png).
+Ảnh: [Desktop](../screenshots/chat-suggestion-menu-20261202/1440-menu.png), [Mobile](../screenshots/chat-suggestion-menu-20261202/390-menu.png), [Câu mẫu trong ô nhập](../screenshots/chat-suggestion-menu-20261202/390-draft.png).
 
-Ô nhập tự tăng chiều cao: [Desktop](log/chat-composer-20261202/1440-long.png), [Mobile](log/chat-composer-20261202/390-long.png).
+Ô nhập tự tăng chiều cao: [Desktop](../screenshots/chat-composer-20261202/1440-long.png), [Mobile](../screenshots/chat-composer-20261202/390-long.png).

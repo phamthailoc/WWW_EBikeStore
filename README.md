@@ -18,7 +18,9 @@ Thiết lập `App/.env` theo các biến và chú thích trong [`App/.env.examp
 
 Thử thanh toán VNPay: [cấu hình `.env`, thông tin khách TP.HCM và thẻ NCB Sandbox](App/HUONG_DAN_VNPAY.md).
 
-Giỏ hàng: khách vãng lai dùng session; tài khoản đăng nhập lưu giỏ trong database và giữ lại sau đăng xuất. Khi đăng nhập, giỏ vãng lai được gộp vào giỏ tài khoản. Database cũ cần chạy `App/database/update_user_carts.sql`; xem [báo cáo kiểm tra giỏ hàng](App/QA/KIEM_TRA_GIO_HANG.md).
+Giỏ hàng: khách vãng lai dùng session; tài khoản đăng nhập lưu giỏ trong database và giữ lại sau đăng xuất. Khi đăng nhập, giỏ vãng lai được gộp vào giỏ tài khoản. Database cũ cần chạy `App/database/update_user_carts.sql`; xem [báo cáo kiểm tra giỏ hàng](QA/reports/KIEM_TRA_GIO_HANG.md).
+
+Tài liệu kiểm thử được tập trung tại [`QA/`](QA/README.md): báo cáo trong `QA/reports/`, ảnh minh chứng trong `QA/screenshots/`.
 
 1. Khởi động MariaDB và nạp `App/database/setup_ebike_database.sql` vào `ebike_db` nếu chưa có database.
 2. Từ PowerShell, vào `App` và chạy `mvn spring-boot:run` (Java 17+ và Maven cần có trong PATH).
@@ -82,3 +84,5 @@ Mặc định ứng dụng kết nối MariaDB ở `localhost:3306`. Thông tin 
 - `update_product_stock_totals.sql`: tồn kho sản phẩm bằng tổng tồn kho các màu
 - `update_support_requests.sql`: bảng `support_requests` của trang Hỗ trợ
 - `update_products_search_text.sql`: cột `products.search_text` (tên + mô tả không dấu, chữ thường) để tìm kiếm không phân biệt dấu; ứng dụng tự điền cho sản phẩm mới và, lúc khởi động, cho các dòng còn trống hoặc lỗi thời; đồng thời đặt thương hiệu mặc định của thông số là `KINETIC`
+
+Luồng mua hàng: khách được xem xe và thêm giỏ tự do; khi thanh toán phải đăng nhập hoặc đăng ký. Sau đăng nhập, website quay về thanh toán, giữ giỏ hàng/Mua ngay. Đơn mới được gắn với tài khoản và xem tại **Tài khoản → Đơn hàng**. [Báo cáo kiểm tra](QA/reports/KIEM_TRA_DANG_NHAP_THANH_TOAN.md).

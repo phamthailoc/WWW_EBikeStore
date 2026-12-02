@@ -41,8 +41,8 @@
 
 Đơn Sandbox và tài khoản demo **được giữ lại trong database chính để người dùng xem lại**, có ghi chú “ĐƠN THỬ VNPAY SANDBOX - KHÔNG GIAO XE THẬT”. Đơn thử tạo các tác động tồn kho/doanh thu như một đơn đã thanh toán trong dữ liệu phát triển. Các đơn có sẵn của người dùng không được sửa. Database riêng của giai đoạn kiểm tra ban đầu đã được xóa.
 
-Ảnh trang kết quả: [01-thanh-toan-thanh-cong.png](log/vnpay-sandbox-20261202/01-thanh-toan-thanh-cong.png).
+Ảnh trang kết quả: [01-thanh-toan-thanh-cong.png](../screenshots/vnpay-sandbox-20261202/01-thanh-toan-thanh-cong.png).
 
 ## Người dùng thử tiếp
 
-Làm theo [HUONG_DAN_VNPAY.md](../HUONG_DAN_VNPAY.md), phần 3: tạo đơn ở cổng 8080, chọn VNPay, chọn NCB, nhập thẻ thử/OTP VNPay công bố và quay về website. Đối chiếu mã đơn, mã giao dịch và trạng thái thanh toán ở cả tài khoản khách và trang Thanh toán của Manager.
+Làm theo [HUONG_DAN_VNPAY.md](../../App/HUONG_DAN_VNPAY.md), phần 3: tạo đơn ở cổng 8080, chọn VNPay, chọn NCB, nhập thẻ thử/OTP VNPay công bố và quay về website. Đối chiếu mã đơn, mã giao dịch và trạng thái thanh toán ở cả tài khoản khách và trang Thanh toán của Manager.

@@ -221,6 +221,7 @@ public class OrderServiceImpl implements OrderService {
         com.ebike.config.CacheNames.PRODUCT_DETAIL_CACHE
     }, allEntries = true)
     public OrderResponse createOrder(OrderCreateRequest request, Authentication authentication) {
+        User user = getAuthenticatedUser(authentication);
         if (request == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thiếu nội dung yêu cầu.");
         }
@@ -229,12 +230,9 @@ public class OrderServiceImpl implements OrderService {
         }
 
         lockCustomerForInstallment(request, authentication);
-        User user = getAuthenticatedUserOrNull(authentication);
 
         Order order = new Order();
-        if (user != null) {
-            order.setUser(user);
-        }
+        order.setUser(user);
         order.setOrderNumber(generateOrderNumber());
         order.setStatus(OrderStatus.PENDING);
         boolean includeRegistrationService = shouldIncludeRegistrationService(request.includeRegistrationService());
@@ -1269,7 +1267,8 @@ public class OrderServiceImpl implements OrderService {
     }
 
     private User getAuthenticatedUser(Authentication authentication) {
-        if (authentication == null || authentication.getName() == null || authentication.getName().isBlank()) {
+        if (authentication == null || authentication instanceof org.springframework.security.authentication.AnonymousAuthenticationToken
+            || authentication.getName() == null || authentication.getName().isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Bạn cần đăng nhập.");
         }
         return userRepository.findByUsername(authentication.getName())

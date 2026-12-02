@@ -144,12 +144,14 @@ class CartTest extends QaBase {
     }
 
     @Test
-    void checkoutButtonLeadsToCheckout() {
+    void guestCheckoutButtonLeadsToLoginWithoutDiscardingTheCart() {
         fillCart(SLUG, 1);
         new CartPage(ui).open();
         ui.click(CartPage.CHECKOUT);
-        ui.waitUrlContains("/checkout");
-        ui.visible(By.id("checkoutForm"));
+        ui.waitUrlContains("/login?returnTo=");
+        assertTrue(ui.url().contains("%2Fcheckout"));
+        ui.open("/cart");
+        assertEquals(1, driver.findElements(By.cssSelector(".cart-item")).size());
     }
 
     @Test

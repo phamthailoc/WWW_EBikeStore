@@ -125,14 +125,22 @@ class OrderCheckoutTest {
         assertEquals(0, homeFee("  ",1).compareTo(BigDecimal.ZERO));
     }
 
-    private com.ebike.model.entity.order.Order placeGuestOrder() {
+    private org.springframework.security.core.Authentication signedInBuyer() {
+        var user = new com.ebike.model.entity.auth.User();
+        user.setId(77L); user.setUsername("checkout.buyer");
+        when(users.findByUsername("checkout.buyer")).thenReturn(Optional.of(user));
+        return new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+            "checkout.buyer", "unused", java.util.List.of());
+    }
+
+    private com.ebike.model.entity.order.Order placeCustomerOrder() {
         stock(); showroomIn("TP. Ho Chi Minh");
         var saved=org.mockito.ArgumentCaptor.forClass(com.ebike.model.entity.order.Order.class);
         when(orders.save(saved.capture())).thenAnswer(invocation -> invocation.getArgument(0));
         var req=new OrderCreateRequest(null,"Khách Hàng","0901234567","checkout@example.com",null,
             null,"123 Nguyễn Trãi, Phường Bến Thành","PAY_LATER",null,BigDecimal.ZERO,null,false,null,
             List.of(new OrderCreateItemRequest(1L,1)),"HOME_DELIVERY","Hà Nội");
-        service.createOrder(req,null);
+        service.createOrder(req,signedInBuyer());
         return saved.getValue();
     }
 
@@ -141,7 +149,7 @@ class OrderCheckoutTest {
         var req=new OrderCreateRequest(null,"Khách Hàng","0901234567","checkout@example.com",null,
             null,"123 Nguyễn Trãi, Phường Bến Thành","PAY_LATER",null,BigDecimal.ZERO,null,false,null,
             List.of(new OrderCreateItemRequest(1L,3)),"HOME_DELIVERY","Hà Nội");
-        var order=service.createOrder(req,null);
+        var order=service.createOrder(req,signedInBuyer());
         @SuppressWarnings("unchecked")
         org.mockito.ArgumentCaptor<List<com.ebike.service.stock.StockLedger.Entry>> entries=org.mockito.ArgumentCaptor.forClass(List.class);
         var inOrder=inOrder(ledger);
@@ -160,7 +168,7 @@ class OrderCheckoutTest {
         var req=new OrderCreateRequest(null,"Khách Hàng","0901234567","checkout@example.com",null,
             null,"123 Nguyễn Trãi, Phường Bến Thành","PAY_LATER",null,BigDecimal.ZERO,null,false,null,
             List.of(new OrderCreateItemRequest(1L,9)),"HOME_DELIVERY","Hà Nội");
-        assertThrows(ResponseStatusException.class,()->service.createOrder(req,null));
+        assertThrows(ResponseStatusException.class,()->service.createOrder(req,signedInBuyer()));
         verify(ledger, never()).record(any(), any(), any(), any(), any());
     }
 
@@ -169,7 +177,7 @@ class OrderCheckoutTest {
         var req=new OrderCreateRequest(null,"Khách Hàng","0901234567","checkout@example.com",null,
             null,"123 Nguyễn Trãi, Phường Bến Thành","PAY_LATER",null,BigDecimal.ZERO,null,false,null,
             List.of(new OrderCreateItemRequest(1L,2)),"HOME_DELIVERY","Hà Nội");
-        var order=service.createOrder(req,null);
+        var order=service.createOrder(req,signedInBuyer());
         assertEquals(0, order.shippingFee().compareTo(new BigDecimal("1600000")));
         assertEquals(0, order.totalAmount().compareTo(new BigDecimal("42200000")));
     }
@@ -202,7 +210,7 @@ class OrderCheckoutTest {
         var req=new OrderCreateRequest(null,"Khách Hàng","0901234567","checkout@example.com",null,
             null,"123 Nguyễn Trãi, Phường Bến Thành","PAY_LATER",null,null,null,true,null,
             List.of(new OrderCreateItemRequest(1L,1)),"HOME_DELIVERY","Hà Nội");
-        assertThrows(ResponseStatusException.class,()->service.createOrder(req,null));
+        assertThrows(ResponseStatusException.class,()->service.createOrder(req,signedInBuyer()));
         verify(orders,never()).save(any());
     }
 
@@ -223,14 +231,14 @@ class OrderCheckoutTest {
         when(showrooms.findById(1L)).thenReturn(Optional.of(showroom));
     }
 
-    @Test void aGuestCannotUseTheSameCodeTwiceWithTheSameEmail() {
+    @Test void anAccountCannotUseTheSameCodeTwiceEvenWithTheSameRecipientEmail() {
         stock();save();liveCode();openShowroom();
         when(promotions.tryIncrementUsage(5L)).thenReturn(1);
-        when(orders.existsByUserIsNullAndCustomerEmailIgnoreCaseAndPromotionIdAndStatusNot("khach@example.com",5L,com.ebike.model.entity.order.OrderStatus.CANCELLED))
+        when(orders.existsByUserIdAndPromotionIdAndStatusNot(77L,5L,com.ebike.model.entity.order.OrderStatus.CANCELLED))
             .thenReturn(false, true);
-        var first=service.createOrder(withCode("khach@example.com"),null);
+        var first=service.createOrder(withCode("khach@example.com"),signedInBuyer());
         assertEquals(0, first.discountAmount().compareTo(new BigDecimal("100000")));
-        var ex=assertThrows(ResponseStatusException.class,()->service.createOrder(withCode("khach@example.com"),null));
+        var ex=assertThrows(ResponseStatusException.class,()->service.createOrder(withCode("khach@example.com"),signedInBuyer()));
         assertTrue(ex.getReason().contains("đã dùng mã"));
         verify(promotions,times(1)).tryIncrementUsage(5L);
         verify(orders,times(1)).save(any());
@@ -252,7 +260,7 @@ class OrderCheckoutTest {
         when(promotions.tryIncrementUsage(5L)).thenReturn(1);
         var saved=org.mockito.ArgumentCaptor.forClass(com.ebike.model.entity.order.Order.class);
         when(orders.save(saved.capture())).thenAnswer(invocation -> invocation.getArgument(0));
-        service.createOrder(withCode("khach@example.com"),null);
+        service.createOrder(withCode("khach@example.com"),signedInBuyer());
         assertEquals(5L, saved.getValue().getPromotion().getId());
     }
 
@@ -282,7 +290,7 @@ class OrderCheckoutTest {
         var req=new OrderCreateRequest(null,"Khách Hàng","0901234567","checkout@example.com",null,
             1L,null,"PAY_LATER",null,null,null,true,null,
             List.of(new OrderCreateItemRequest(2L,1)),"STORE_PICKUP",null);
-        var ex=assertThrows(ResponseStatusException.class,()->service.createOrder(req,null));
+        var ex=assertThrows(ResponseStatusException.class,()->service.createOrder(req,signedInBuyer()));
         assertTrue(ex.getReason().contains("không thuộc diện phải đăng ký"), ex.getReason());
         verify(orders,never()).save(any());
     }
@@ -297,7 +305,7 @@ class OrderCheckoutTest {
         var twoBikes=new OrderCreateRequest(null,"Khách Hàng","0901234567","checkout@example.com",null,
             1L,null,"PAY_LATER",null,null,null,true,null,
             List.of(new OrderCreateItemRequest(1L,2)),"STORE_PICKUP",null);
-        var order=service.createOrder(twoBikes,null);
+        var order=service.createOrder(twoBikes,signedInBuyer());
         assertEquals(0, order.registrationFee().compareTo(new BigDecimal("1000000")));
         assertEquals(0, order.totalAmount().compareTo(new BigDecimal("41600000")));
     }
@@ -317,14 +325,14 @@ class OrderCheckoutTest {
         var homeOrder=new OrderCreateRequest(null,"Khách Hàng","0901234567","checkout@example.com",null,
             null,"123 Nguyễn Trãi, Phường Bến Thành","PAY_LATER",null,null,null,true,null,
             items,"HOME_DELIVERY","Hồ Chí Minh");
-        var ex=assertThrows(ResponseStatusException.class,()->service.createOrder(homeOrder,null));
+        var ex=assertThrows(ResponseStatusException.class,()->service.createOrder(homeOrder,signedInBuyer()));
         assertTrue(ex.getReason().contains("nhận xe tại cửa hàng"), ex.getReason());
         verify(orders,never()).save(any());
     }
 
     @Test void homeDeliveryStoresProvinceAndAddressWithoutShowroom() {
         stock(); save();
-        var response=service.createOrder(request("HOME_DELIVERY","Hồ Chí Minh",null,"123 Nguyễn Trãi, Phường Bến Thành"),null);
+        var response=service.createOrder(request("HOME_DELIVERY","Hồ Chí Minh",null,"123 Nguyễn Trãi, Phường Bến Thành"),signedInBuyer());
         verify(showrooms,never()).findById(any());
         assertNull(response.shipment().pickupShowroom());
         assertEquals("HOME_DELIVERY",response.shipment().getDeliveryMethod());
@@ -338,19 +346,19 @@ class OrderCheckoutTest {
         Showroom showroom=new Showroom();showroom.setId(1L);showroom.setName("KINETIC Trung Tâm");
         showroom.setAddress("456 Lê Lợi");showroom.setDistrict("Trung Tâm");showroom.setActive(true);
         when(showrooms.findById(1L)).thenReturn(Optional.of(showroom));
-        var response=service.createOrder(request("STORE_PICKUP",null,1L,null),null);
+        var response=service.createOrder(request("STORE_PICKUP",null,1L,null),signedInBuyer());
         assertEquals("STORE_PICKUP",response.shipment().getDeliveryMethod());
         assertEquals("KINETIC Trung Tâm - 456 Lê Lợi",response.shipment().shippingAddress());
     }
 
     @Test void homeDeliveryRequiresProvince() {
-        assertThrows(ResponseStatusException.class,()->service.createOrder(request("HOME_DELIVERY","",null,"123 Nguyễn Trãi, Phường Bến Thành"),null));
+        assertThrows(ResponseStatusException.class,()->service.createOrder(request("HOME_DELIVERY","",null,"123 Nguyễn Trãi, Phường Bến Thành"),signedInBuyer()));
         verifyNoInteractions(orders,products,showrooms);
     }
 
     @Test void pickupRequiresStoreAndInvalidMethodsAreRejected() {
-        assertThrows(ResponseStatusException.class,()->service.createOrder(request("STORE_PICKUP",null,null,null),null));
-        assertThrows(ResponseStatusException.class,()->service.createOrder(request("UNKNOWN",null,1L,null),null));
+        assertThrows(ResponseStatusException.class,()->service.createOrder(request("STORE_PICKUP",null,null,null),signedInBuyer()));
+        assertThrows(ResponseStatusException.class,()->service.createOrder(request("UNKNOWN",null,1L,null),signedInBuyer()));
         verifyNoInteractions(orders,products,showrooms);
     }
 

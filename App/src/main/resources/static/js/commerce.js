@@ -55,7 +55,11 @@
     render();
   }
 
+  const loginForCheckout=()=>location.assign('/login?returnTo='+encodeURIComponent(location.pathname+location.search));
   async function renderCheckout(target,finish,tell){
+    let checkoutProfile;
+    try{checkoutProfile=await request('/api/v1/auth/profile');}
+    catch(error){if(error.status===401){loginForCheckout();return}throw error;}
     const buyNow=new URLSearchParams(location.search).get('buyNow')==='1';
     let items;
     try{await C.ready;items=buyNow?JSON.parse(sessionStorage.getItem('kinetic_buy_now')||'[]'):C.read();}catch{items=[];}
@@ -160,7 +164,7 @@
     (async()=>{
       try{
         const asJson=url=>fetch(url,{credentials:'same-origin',headers:{Accept:'application/json'}}).then(r=>r.ok?r.json():null);
-        const profile=await asJson('/api/v1/auth/profile');
+        const profile=checkoutProfile;
         if(!profile||!profile.userId)return;
         const fillBlank=(name,value)=>{
           const input=form.elements[name];
@@ -257,7 +261,7 @@
           catch(error){redirecting=false;localStorage.setItem('kinetic_last_order',JSON.stringify({...pending,vnpayError:error.message}));}
         }else localStorage.setItem('kinetic_last_order',JSON.stringify(order));
         location.href='/checkout/success';
-      }catch(error){errorBox.textContent=error.message;errorBox.hidden=false;showFieldError(error.message);}
+      }catch(error){if(error.status===401){redirecting=true;loginForCheckout();return}errorBox.textContent=error.message;errorBox.hidden=false;showFieldError(error.message);}
       finally{if(!redirecting){submitting=false;submit.disabled=!quoteValid;}}
     });
   }
@@ -272,7 +276,7 @@
       :awaitingVnPay
       ?`<p>${'Đơn hàng đã được tạo nhưng chưa thanh toán. Bấm nút bên dưới để thanh toán qua VNPay.'}</p>${order.vnpayError?`<p class="commerce-error" id="vnpayError">${'Chưa mở được trang VNPay:'} ${e(order.vnpayError)}</p>`:'<p class="commerce-error" id="vnpayError" hidden></p>'}<p><button type="button" class="commerce-button" id="payVnPay">${'Thanh toán qua VNPay'}</button></p>`
       :'<p>' + 'Cảm ơn bạn đã chọn KINETIC. Đơn hàng đang chờ xác nhận.' + '</p>';
-    target.innerHTML=`<section class="commerce-card order-success"><div class="success-check" aria-hidden="true">✓</div><h2>${'Đặt hàng thành công'}</h2>${intro}<strong class="order-number">${e(order.orderNumber)}</strong><div class="order-success-details"><p><span>${'Nhận hàng'}</span><strong>${shipment?.pickupShowroom?'Nhận tại cửa hàng':'Giao hàng tại nhà'}</strong></p><p><span>${'Người nhận'}</span><strong>${e(shipment?.recipientName||'')}</strong></p><p><span>${'Địa chỉ'}</span><strong>${e(shipment?.shippingAddress||'')}</strong></p>${order.items.map(item=>`<p><span>${e(item.productName)} · ${e(item.colorName||'')} × ${item.quantity}</span><strong>${money(item.lineTotal)}</strong></p>`).join('')}<p><span>${'Tổng thanh toán'}</span><strong>${money(order.totalAmount)}</strong></p></div><div class="success-actions"><a class="commerce-button" href="/products">${'Tiếp tục mua sắm'}</a><a href="/cart">${'Xem giỏ hàng'}</a></div></section>`;
+    target.innerHTML=`<section class="commerce-card order-success"><div class="success-check" aria-hidden="true">✓</div><h2>${'Đặt hàng thành công'}</h2>${intro}<strong class="order-number">${e(order.orderNumber)}</strong><div class="order-success-details"><p><span>${'Nhận hàng'}</span><strong>${shipment?.pickupShowroom?'Nhận tại cửa hàng':'Giao hàng tại nhà'}</strong></p><p><span>${'Người nhận'}</span><strong>${e(shipment?.recipientName||'')}</strong></p><p><span>${'Địa chỉ'}</span><strong>${e(shipment?.shippingAddress||'')}</strong></p>${order.items.map(item=>`<p><span>${e(item.productName)} · ${e(item.colorName||'')} × ${item.quantity}</span><strong>${money(item.lineTotal)}</strong></p>`).join('')}<p><span>${'Tổng thanh toán'}</span><strong>${money(order.totalAmount)}</strong></p></div><div class="success-actions"><a class="commerce-button" href="/customer/orders/${encodeURIComponent(order.id)}">Xem ??n h?ng c?a t?i</a><a class="commerce-button" href="/products">${'Tiếp tục mua sắm'}</a><a href="/cart">${'Xem giỏ hàng'}</a></div></section>`;
     const payButton=target.querySelector('#payVnPay');
     payButton?.addEventListener('click',async()=>{
       const errorBox=target.querySelector('#vnpayError');errorBox.hidden=true;payButton.disabled=true;

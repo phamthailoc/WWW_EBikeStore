@@ -40,7 +40,7 @@ class PublicPagesTest extends QaBase {
 
     @Test
     void warrantyLookupOfADeliveredBikeShowsCoverageButNoOwnerData() {
-        String frame = Flow.deliver(Flow.guestOrder("PAY_LATER"));
+        String frame = Flow.deliver(Flow.customerOrder("PAY_LATER"));
         ui.open("/warranty");
         lookup(frame);
         ui.visible(By.cssSelector(".warranty-card"));

@@ -8,15 +8,29 @@ import java.util.Map;
 public final class Flow {
     private Flow() { }
 
-    public static JsonNode guestOrder(String paymentMethod) {
-        return new Api().placeOrder("Khách Kiểm Thử", QaConfig.uniqueUsername() + "@example.com", Shop.buySlug(), 1, paymentMethod);
+    private record Buyer(Api api, String email) { }
+
+    private static Buyer buyer() {
+        String name = QaConfig.uniqueUsername();
+        String email = name + "@example.com";
+        Api api = new Api();
+        Api.Reply registered = api.post("/api/v1/auth/register", Map.of(
+            "username", name, "email", email, "password", QaConfig.get("customer.password"),
+            "firstName", "QA", "lastName", "Customer"));
+        if (registered.status() != 201) throw new IllegalStateException("customer fixture: " + registered.status());
+        return new Buyer(api.login(name, QaConfig.get("customer.password")), email);
     }
 
-    public static JsonNode guestPickupOrder() {
-        Api guest = new Api();
-        ObjectNode body = Api.orderBody("Khách Nhận Xe", QaConfig.uniqueUsername() + "@example.com", "0901234567", guest.product(Shop.buySlug()), 1, "PAY_LATER");
+    public static JsonNode customerOrder(String paymentMethod) {
+        Buyer buyer = buyer();
+        return buyer.api().placeOrder("Khách Kiểm Thử", buyer.email(), Shop.buySlug(), 1, paymentMethod);
+    }
+
+    public static JsonNode customerPickupOrder() {
+        Buyer buyer = buyer();
+        ObjectNode body = Api.orderBody("Khách Nhận Xe", buyer.email(), "0901234567", buyer.api().product(Shop.buySlug()), 1, "PAY_LATER");
         body.put("deliveryMethod", "STORE_PICKUP").putNull("province").putNull("detailedAddress").put("pickupShowroomId", 1);
-        Api.Reply r = guest.post("/api/v1/orders", body);
+        Api.Reply r = buyer.api().post("/api/v1/orders", body);
         if (r.status() >= 300) throw new IllegalStateException(r.status() + " " + r.body());
         return r.json();
     }

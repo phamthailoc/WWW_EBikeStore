@@ -26,4 +26,4 @@ Rules for every tick:
 - [x] UI audit (ui-ux-pro-max checklist, JS audit on /, /products, detail, checkout, login)
 - [x] Rate limiter: 6th login/min → 429 Retry-After 59; XFF does not bypass; verify OTP has no limit (tested on a 2nd copy at :8089)
 - NOTE for final report: SMTP = local fake sink (127.0.0.1:2525), VNPay = fake TMN/secret, IPN/return simulated by self-signing. Real SMTP delivery and real VNPay sandbox payment NOT tested (user has no credentials yet).
-- [x] Final: unit 2677 (69 bug red), Selenium 180 (8 bug red, 1 flaky passes alone); report QA/BAO_CAO_KIEM_THU.md committed; cron deleted
+- [x] Final: unit 2677 (69 bug red), Selenium 180 (8 bug red, 1 flaky passes alone); report QA/reports/BAO_CAO_KIEM_THU.md committed; cron deleted

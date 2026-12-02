@@ -50,8 +50,8 @@ Tìm kiếm theo từng từ, danh mục và thương hiệu của develop đư�
 
 ## Ảnh bản ghép
 
-- [Đơn hàng Manager dùng layout chung](log/integration-develop-20261202/manager-orders.png)
-- [Bảng thanh toán desktop](log/integration-develop-20261202/payments-desktop.png)
-- [Bảng thanh toán mobile](log/integration-develop-20261202/payments-mobile.png)
-- [Cảnh báo khách chọn 5 xe](log/integration-develop-20261202/buyer-five-vehicles.png)
-- [Ghi nhận xác minh Manager](log/integration-develop-20261202/manager-verified.png)
+- [Đơn hàng Manager dùng layout chung](../screenshots/integration-develop-20261202/manager-orders.png)
+- [Bảng thanh toán desktop](../screenshots/integration-develop-20261202/payments-desktop.png)
+- [Bảng thanh toán mobile](../screenshots/integration-develop-20261202/payments-mobile.png)
+- [Cảnh báo khách chọn 5 xe](../screenshots/integration-develop-20261202/buyer-five-vehicles.png)
+- [Ghi nhận xác minh Manager](../screenshots/integration-develop-20261202/manager-verified.png)

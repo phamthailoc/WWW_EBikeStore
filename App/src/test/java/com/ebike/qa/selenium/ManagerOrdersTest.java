@@ -49,7 +49,7 @@ class ManagerOrdersTest extends QaBase {
 
     @Test
     void statusFlowPendingToDeliveredNeedsFrameAndEngineNumbers() {
-        JsonNode o = Flow.guestOrder("PAY_LATER");
+        JsonNode o = Flow.customerOrder("PAY_LATER");
         WorkspacePage w = ordersPageFor(o);
         assertEquals("Chờ xử lý", statusOf(w, o));
         step(w, o, "CONFIRMED", "Đã xác nhận");
@@ -84,7 +84,7 @@ class ManagerOrdersTest extends QaBase {
 
     @Test
     void pickupOrderGoesThroughReadyForPickupAndEndsAsReceived() {
-        JsonNode o = Flow.guestPickupOrder();
+        JsonNode o = Flow.customerPickupOrder();
         Api manager = Api.staff("manager");
         Flow.status(manager, o, "CONFIRMED");
         Flow.status(manager, o, "PROCESSING");
@@ -103,7 +103,7 @@ class ManagerOrdersTest extends QaBase {
 
     @Test
     void managerCancelNeedsAReason() {
-        JsonNode o = Flow.guestOrder("PAY_LATER");
+        JsonNode o = Flow.customerOrder("PAY_LATER");
         WorkspacePage w = ordersPageFor(o);
         w.chooseStatus(w.waitRow(o.get("orderNumber").asText()), "CANCELLED");
         assertEquals("Lý do hủy đơn hàng", ui.answerPrompt("   "));
@@ -121,7 +121,7 @@ class ManagerOrdersTest extends QaBase {
 
     @Test
     void orderListSearchFindsByEmailAndShowsNothingForGarbage() {
-        JsonNode o = Flow.guestOrder("PAY_LATER");
+        JsonNode o = Flow.customerOrder("PAY_LATER");
         loginStaff("manager");
         WorkspacePage w = new WorkspacePage(ui).open("/manager/orders");
         w.search("search", o.get("customerEmail").asText());
@@ -135,7 +135,7 @@ class ManagerOrdersTest extends QaBase {
 
     @Test
     void orderListHasExpectedColumnsAndDetailLink() {
-        JsonNode o = Flow.guestOrder("PAY_LATER");
+        JsonNode o = Flow.customerOrder("PAY_LATER");
         WorkspacePage w = ordersPageFor(o);
         List<String> headers = w.headers();
         for (String h : List.of("Mã đơn hàng", "Trạng thái", "Tổng tiền", "Phương thức thanh toán")) assertTrue(headers.contains(h), headers.toString());
@@ -148,7 +148,7 @@ class ManagerOrdersTest extends QaBase {
 
     @Test
     void pdfButtonsDownloadReceiptAndWarrantyCard() throws Exception {
-        JsonNode o = Flow.guestOrder("PAY_LATER");
+        JsonNode o = Flow.customerOrder("PAY_LATER");
         Flow.deliver(o);
         loginStaff("manager");
         WorkspacePage w = new WorkspacePage(ui).open("/manager/orders/" + o.get("id").asLong());
@@ -179,7 +179,7 @@ class ManagerOrdersTest extends QaBase {
 
     @Test
     void paymentOfPayLaterOrderIsConfirmedByManager() {
-        JsonNode o = Flow.guestOrder("PAY_LATER");
+        JsonNode o = Flow.customerOrder("PAY_LATER");
         loginStaff("manager");
         WorkspacePage w = new WorkspacePage(ui).open("/manager/payments");
         w.search("search", o.get("orderNumber").asText());
@@ -193,7 +193,7 @@ class ManagerOrdersTest extends QaBase {
 
     @Test
     void refundOfACancelledPaidOrderIsRecordedWithANote() {
-        JsonNode o = Flow.guestOrder("PAY_LATER");
+        JsonNode o = Flow.customerOrder("PAY_LATER");
         Api manager = Api.staff("manager");
         Api.Reply paid = manager.send("PATCH", "/api/v1/manager/payments/" + manager.get("/api/v1/manager/payments?search=" + o.get("orderNumber").asText()).json().get(0).get("id").asLong() + "/confirm", java.util.Map.of());
         assertTrue(paid.status() < 300, paid.body());

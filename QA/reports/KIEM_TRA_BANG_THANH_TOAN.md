@@ -8,4 +8,4 @@
 - Đối chiếu đủ số dòng, tên khách, mã đơn, mã giao dịch và liên kết chi tiết với API. Bộ lọc VNPay hoạt động, không có lỗi JavaScript.
 - Kiểm tra tổng hợp trước push: 495 test liên quan đạt, không lỗi và không bỏ qua; kiểm tra cú pháp JavaScript đạt.
 
-Ảnh: [Desktop](log/payments-layout-20261202/1440.png), [Mobile](log/payments-layout-20261202/390.png).
+Ảnh: [Desktop](../screenshots/payments-layout-20261202/1440.png), [Mobile](../screenshots/payments-layout-20261202/390.png).

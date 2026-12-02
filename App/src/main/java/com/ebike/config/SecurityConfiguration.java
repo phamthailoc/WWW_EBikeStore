@@ -6,6 +6,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -42,12 +45,11 @@ public class SecurityConfiguration {
                 PermissionConstants.Guest.PRODUCT_SEARCH,
                 PermissionConstants.Guest.CATEGORY_VIEW,
                 PermissionConstants.Guest.REVIEW_VIEW,
-                PermissionConstants.Guest.ORDER_CREATE,
-                PermissionConstants.Guest.PAYMENT_CREATE,
                 PermissionConstants.ChatbotManagement.CHATBOT_USE
             ))
             .authorizeHttpRequests(authorize -> authorize
-                .requestMatchers("/", "/shop", "/products", "/models", "/bike/**", "/product/**", "/models/**", "/login", "/auth", "/signup", "/lang/*", "/checkout", "/checkout/success", "/payment/return", "/support", "/warranty", "/compare", "/chatbot", "/sitemap.xml", "/robots.txt", "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
+                .requestMatchers("/checkout", "/checkout/success").authenticated()
+                .requestMatchers("/", "/shop", "/products", "/models", "/bike/**", "/product/**", "/models/**", "/login", "/auth", "/signup", "/lang/*", "/payment/return", "/support", "/warranty", "/compare", "/chatbot", "/sitemap.xml", "/robots.txt", "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
                 .requestMatchers("/cart", "/data/**", "/api/v1/cart").permitAll()
                 .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
                 .requestMatchers("/favorites").authenticated()
@@ -93,7 +95,9 @@ public class SecurityConfiguration {
                     PermissionConstants.Customer.ORDER_VIEW_OWN,
                     PermissionConstants.OrderManagement.ORDER_VIEW_ALL
                 )
-                .requestMatchers(HttpMethod.POST, "/api/v1/orders").hasAuthority(PermissionConstants.Guest.ORDER_CREATE)
+                .requestMatchers(HttpMethod.POST, "/api/v1/orders").access(AuthorizationManagers.allOf(
+                    AuthenticatedAuthorizationManager.authenticated(),
+                    AuthorityAuthorizationManager.hasAuthority(PermissionConstants.Guest.ORDER_CREATE)))
                 .requestMatchers(HttpMethod.POST, "/api/v1/orders/guest-orders/link").hasAuthority(PermissionConstants.Customer.ORDER_VIEW_OWN)
                 .requestMatchers(HttpMethod.POST, "/api/v1/orders/*/cancellation-request").hasAuthority(PermissionConstants.Customer.ORDER_CANCEL_OWN)
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/orders/*/status").hasAuthority(PermissionConstants.OrderManagement.ORDER_UPDATE_STATUS)
@@ -124,7 +128,9 @@ public class SecurityConfiguration {
                     PermissionConstants.Customer.ORDER_VIEW_OWN,
                     PermissionConstants.OrderManagement.ORDER_VIEW_ALL
                 )
-                .requestMatchers(HttpMethod.POST, "/api/v1/payments/vnpay/create").hasAuthority(PermissionConstants.Guest.PAYMENT_CREATE)
+                .requestMatchers(HttpMethod.POST, "/api/v1/payments/vnpay/create").access(AuthorizationManagers.allOf(
+                    AuthenticatedAuthorizationManager.authenticated(),
+                    AuthorityAuthorizationManager.hasAuthority(PermissionConstants.Guest.PAYMENT_CREATE)))
                 .requestMatchers(HttpMethod.GET, "/api/v1/users/**").hasAnyAuthority(
                     PermissionConstants.Customer.PROFILE_VIEW,
                     PermissionConstants.UserManagement.USER_VIEW
@@ -177,7 +183,9 @@ public class SecurityConfiguration {
                     if (request.getRequestURI().startsWith("/api/v1/")) {
                         writeJson(request, response, HttpServletResponse.SC_UNAUTHORIZED, "Bạn cần đăng nhập.");
                     } else {
-                        response.sendRedirect("/login?returnTo=" + java.net.URLEncoder.encode(request.getRequestURI(), java.nio.charset.StandardCharsets.UTF_8));
+                        String returnTo = request.getRequestURI();
+                        if (request.getQueryString() != null) returnTo += "?" + request.getQueryString();
+                        response.sendRedirect("/login?returnTo=" + java.net.URLEncoder.encode(returnTo, java.nio.charset.StandardCharsets.UTF_8));
                     }
                 })
                 .accessDeniedHandler((request, response, exception) -> {

@@ -14,8 +14,8 @@ import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 
 /**
- * Guest orders must not be handed to whoever signs up with the same email: the email is unverified
- * at sign-up, so customers attach guest orders later through an OTP check.
+ * Account ownership is independent of the contact email entered at checkout.
+ * Legacy guest orders can still be linked through the existing OTP flow.
  *
  * <pre>
  * mvn test -Dtest=GuestOrderLinkSeleniumTest -Dselenium.baseUrl=http://localhost:8080 \
@@ -28,12 +28,11 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 class GuestOrderLinkSeleniumTest extends StorefrontSeleniumTest {
 
     @Test
-    void signingUpWithAGuestsEmailDoesNotRevealTheirOrders() throws Exception {
+    void signingUpWithTheRecipientEmailDoesNotRevealAnotherAccountsOrders() throws Exception {
         HttpClient manager = managerApi();
         String victimEmail = "guest" + System.currentTimeMillis() + "@example.com";
 
-        // A shopper orders without an account.
-        driver.manage().deleteAllCookies();
+        // The signed-in owner buys for a different recipient; email alone must not transfer ownership.
         placeOrder("PAY_LATER", victimEmail);
         wait.until(ExpectedConditions.urlContains("/checkout/success"));
         String orderNumber = wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".order-number"))).getText();
@@ -48,13 +47,13 @@ class GuestOrderLinkSeleniumTest extends StorefrontSeleniumTest {
             call(intruderApi, "POST", "/api/v1/auth/login", Map.of("usernameOrEmail", intruder, "password", PASSWORD));
 
             for (JsonNode order : listOf(call(intruderApi, "GET", "/api/v1/orders", null))) {
-                assertFalse(orderNumber.equals(order.path("orderNumber").asText()), "the guest order leaked through the API");
+                assertFalse(orderNumber.equals(order.path("orderNumber").asText()), "another account's order leaked through the API");
             }
 
             logIn(intruder, PASSWORD);
             driver.get(baseUrl + "/customer/orders");
             wait.until(d -> d.findElement(By.id("loading")).getAttribute("hidden") != null);
-            assertFalse(driver.findElement(By.tagName("main")).getText().contains(orderNumber), "the guest order leaked into My orders");
+            assertFalse(driver.findElement(By.tagName("main")).getText().contains(orderNumber), "another account's order leaked into My orders");
         } finally {
             cancelAsManager(manager, orderNumber);
         }

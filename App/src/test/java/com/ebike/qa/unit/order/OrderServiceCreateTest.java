@@ -190,9 +190,18 @@ class OrderServiceCreateTest extends OrderServiceTestBase {
     }
 
     @Test
-    void aGuestOrderHasNoAccount() {
-        service.createOrder(pickupRequest(1L, 1), null);
-        assertThat(saved().getUser()).isNull();
+    void guestsCannotCreateOrdersOrChangeStock() {
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> service.createOrder(pickupRequest(1L, 1), null));
+        assertThat(bike.getStockQuantity()).isEqualTo(5);
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void anonymousPrincipalsCannotCreateOrders() {
+        Authentication guest = new org.springframework.security.authentication.AnonymousAuthenticationToken(
+            "guest", "anonymousUser", org.springframework.security.core.authority.AuthorityUtils.createAuthorityList("order:create"));
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> service.createOrder(pickupRequest(1L, 1), guest));
+        verify(orderRepository, never()).save(any());
     }
 
     @Test
@@ -546,10 +555,9 @@ class OrderServiceCreateTest extends OrderServiceTestBase {
     }
 
     @Test
-    void aGuestIsLimitedByEmail() {
-        promotion(5L, "CODE", "PERCENTAGE", "10");
-        when(orderRepository.existsByUserIsNullAndCustomerEmailIgnoreCaseAndPromotionIdAndStatusNot("khach@example.com", 5L, OrderStatus.CANCELLED)).thenReturn(true);
-        assertStatus(HttpStatus.BAD_REQUEST, () -> service.createOrder(copy(pickupRequest(1L, 1), f -> f.discountCode = "CODE"), null));
+    void guestsMustSignInBeforeUsingADiscountAtCheckout() {
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> service.createOrder(copy(pickupRequest(1L, 1), f -> f.discountCode = "CODE"), null));
+        verify(promotionRepository, never()).tryIncrementUsage(anyLong());
     }
 
     // --- shipping and registration fees --------------------------------------------------------------

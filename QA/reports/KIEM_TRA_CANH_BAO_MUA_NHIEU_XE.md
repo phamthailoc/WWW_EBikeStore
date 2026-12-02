@@ -40,8 +40,8 @@ Kiểm tra trình duyệt bao gồm giảm số lượng xuống 4 làm cảnh b
 
 Ảnh từ database thử:
 
-- [Khách chọn 5 xe tại bước thanh toán](log/bulk-review-20261202/01-buyer-five-vehicles.png).
-- [Manager ghi nhận xác minh](log/bulk-review-20261202/02-manager-verified.png).
+- [Khách chọn 5 xe tại bước thanh toán](../screenshots/bulk-review-20261202/01-buyer-five-vehicles.png).
+- [Manager ghi nhận xác minh](../screenshots/bulk-review-20261202/02-manager-verified.png).
 
 Tài khoản, đơn thử và quyền chỉ xem được tạo trong **database tạm riêng**, không sửa đơn của người dùng trong database chính. Giới hạn tần suất chỉ tắt trên tiến trình thử để chạy nhiều ca liên tiếp. Database tạm được dọn sau kiểm tra.
 

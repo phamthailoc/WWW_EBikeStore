@@ -4,13 +4,13 @@
 
 > **Cho agent thực hiện:** dùng superpowers:subagent-driven-development. Mỗi batch = 1 nhánh = 1 PR vào `develop`. **Sonnet viết code, Opus review chi tiết** trước khi push/merge. Bước dùng checkbox `- [ ]`.
 
-**Mục tiêu:** sửa toàn bộ lỗi trong `QA/BAO_CAO_KIEM_THU.md` (1 Critical, 6 High, ~30 Medium, ~20 Low) để 75 test `bug_*` chuyển xanh, không làm đỏ test nào khác.
+**Mục tiêu:** sửa toàn bộ lỗi trong `QA/reports/BAO_CAO_KIEM_THU.md` (1 Critical, 6 High, ~30 Medium, ~20 Low) để 75 test `bug_*` chuyển xanh, không làm đỏ test nào khác.
 
 **Cách làm:** test `bug_*` có sẵn chính là bước "test đỏ" của TDD. Mỗi batch: Sonnet sửa code tới khi các `bug_*` của batch xanh → đổi tên `bug_` → `regression_` và bỏ `@Tag("bug")` (giữ nguyên assertion) → chạy toàn bộ unit → Opus review → Sonnet sửa theo review → Opus xác nhận → PR. Lỗi chưa có test (`M-10`, `M-11`, `M-19`…) thì Sonnet **viết test đỏ trước** trong `App/src/test/java/com/ebike/qa/unit/...` rồi mới sửa.
 
 **Tech stack:** Spring Boot 3 / Java 21, JPA + MariaDB, Thymeleaf + JS thuần (`static/js`, `static/css/taste.css`), JUnit 5 + Mockito, Selenium (Chrome headless).
 
-**Đặc tả:** `QA/BAO_CAO_KIEM_THU.md` + `QA/findings.md` (có file:dòng cho từng lỗi). Chuẩn đối chiếu là code hiện tại + README.
+**Đặc tả:** `QA/reports/BAO_CAO_KIEM_THU.md` + `QA/findings.md` (có file:dòng cho từng lỗi). Chuẩn đối chiếu là code hiện tại + README.
 
 ## Ràng buộc chung
 
@@ -50,7 +50,7 @@
   - trả danh sách lỗi xếp theo mức độ, mỗi lỗi có file:dòng + kịch bản hỏng
 - [ ] **4. Sonnet sửa theo review** (SendMessage cho cùng agent) → **Opus xác nhận lại** chỉ các điểm đã nêu. Lặp tới khi Opus không còn lỗi "important".
 - [ ] **5. Selenium trên app thật (mọi batch):** Sonnet build jar từ nhánh, chạy app cổng 8088 với DB `ebike_qa` (mật khẩu DB qua env), hộp thư giả `QA/tools/smtp-sink.js` 2525/2526, khoá VNPay giả, `APP_RATE_LIMIT_ENABLED=false`; chạy toàn bộ `com.ebike.qa.selenium` + kiểm tay qua API các lỗi của batch (bản thứ hai cổng 8089 bật rate limit khi cần). Mong đợi: chỉ đỏ các `bug_*` Selenium của batch khác. Opus đối chiếu kết quả trước khi push/merge.
-- [ ] **6. Push + mở PR vào `develop`**, cập nhật `QA/BAO_CAO_KIEM_THU.md` cột "Đã sửa ở PR #…".
+- [ ] **6. Push + mở PR vào `develop`**, cập nhật `QA/reports/BAO_CAO_KIEM_THU.md` cột "Đã sửa ở PR #…".
 
 ---
 
@@ -175,7 +175,7 @@ Test: `TestRideRulesLogicTest`, `WarrantyRulesTest` (2), `StockHistoryAndLedgerT
 - [ ] Unit toàn bộ: mong đợi **0** test `bug_*` còn lại, 0 đỏ.
 - [ ] Selenium 180+ trên app cổng 8088; sửa test chập chờn `StorefrontTest.product_savingsCalculatorMatchesTheApi` (chờ ổn định).
 - [ ] Opus review toàn nhánh `develop` so với `7dc142a` (một lượt cuối).
-- [ ] Cập nhật `QA/BAO_CAO_KIEM_THU.md`: bảng lỗi thêm cột trạng thái + PR.
+- [ ] Cập nhật `QA/reports/BAO_CAO_KIEM_THU.md`: bảng lỗi thêm cột trạng thái + PR.
 - Ngoài phạm vi: SMTP thật, VNPay sandbox thật (chờ người dùng có khoá).
 
 ---

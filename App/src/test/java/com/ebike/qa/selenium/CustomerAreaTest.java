@@ -280,22 +280,14 @@ class CustomerAreaTest extends QaBase {
     }
 
     @Test
-    void guestOrderIsLinkedWithAnEmailCode() {
+    void visitorsCannotCreateNewOrdersOutsideTheLoginFlow() {
         Customer c = newCustomer();
-        JsonNode guestOrder = new Api().placeOrder("Khách Vãng Lai", c.email(), SLUG, 1, "PAY_LATER");
+        Api guest = new Api();
+        Api.Reply response = guest.post("/api/v1/orders", Api.orderBody("Khách Vãng Lai", c.email(), "0901234567", guest.product(SLUG), 1, "PAY_LATER"));
+        assertEquals(401, response.status());
         loginCustomer(c);
         WorkspacePage w = new WorkspacePage(ui).open("/customer/orders");
         assertEquals(0, w.rows().size());
-        long mailId = Mail.lastId();
-        ui.click(By.id("link-guest-orders"));
-        String ask = ui.acceptAlert();
-        assertTrue(ask.contains(c.email()), ask);
-        String code = Mail.waitForOtp(c.email(), mailId);
-        assertEquals(6, code.length());
-        String question = ui.answerPrompt(code);
-        assertTrue(question.contains("6 chữ số"), question);
-        w.waitNotice("Đã liên kết 1 đơn hàng vào tài khoản.");
-        assertNotNull(w.waitRow(guestOrder.get("orderNumber").asText()));
     }
 
     @Test

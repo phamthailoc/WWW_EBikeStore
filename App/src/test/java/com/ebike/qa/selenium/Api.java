@@ -82,7 +82,7 @@ public final class Api {
         return o;
     }
 
-    /** Places an order through the API (as whoever this client is logged in as, or as a guest) and returns the order JSON. */
+    /** Places an order through the API (as the signed-in customer of this client) and returns the order JSON. */
     public JsonNode placeOrder(String name, String email, String slug, int quantity, String payment) {
         ObjectNode body = orderBody(name, email, "0901234567", product(slug), quantity, payment);
         Reply r = post("/api/v1/orders", body);

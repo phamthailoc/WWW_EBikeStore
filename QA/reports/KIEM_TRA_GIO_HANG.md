@@ -49,7 +49,7 @@ Các luồng đã kiểm tra:
 11. Giỏ tài khoản còn nguyên sau restart ứng dụng.
 12. Trình duyệt: gộp qua form đăng nhập, có thông báo; tăng số lượng, đăng xuất/đăng nhập lại, xóa dòng và tải lại đều đúng. Tab A cũ sau khi đăng nhập B bị chặn ghi nhầm và giỏ B không đổi.
 
-Ảnh kiểm tra trên database tạm: [giỏ khôi phục sau đăng nhập](log/cart-20261202/01-cart-restored-after-login.png).
+Ảnh kiểm tra trên database tạm: [giỏ khôi phục sau đăng nhập](../screenshots/cart-20261202/01-cart-restored-after-login.png).
 
 ## Cài trên database đang có
 
