@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><link rel="stylesheet" href="/css/theme.css?v=20261109-theme2-ui"><script src="/js/theme.js?v=20261124-walk"></script>
   <title th:text="${title} + ' | KINETIC'">KINETIC</title>
   <link rel="stylesheet" th:href="@{/css/store.css(v=20261127-fonts)}"><link rel="stylesheet" th:href="@{/css/workspace.css(v=20261127-fonts)}"><link rel="stylesheet" th:href="@{/css/workspace-overrides.css(v=20261127-fonts)}">
-<link rel="stylesheet" href="/css/commerce.css?v=20261202-bulk-review"><script src="/js/cart.js?v=20261202-bulk-review"></script><script src="/js/dialog.js?v=20261129-dlg2"></script><link rel="stylesheet" href="/css/taste.css?v=20261201-customer-menu"><link rel="stylesheet" href="/css/account.css?v=20261202-admin-accounts"></head>
+<link rel="stylesheet" href="/css/commerce.css?v=20261202-bulk-review"><script src="/js/cart.js?v=20261202-bulk-review"></script><script src="/js/dialog.js?v=20261129-dlg2"></script><link rel="stylesheet" href="/css/taste.css?v=20261201-customer-menu"><link rel="stylesheet" href="/css/account.css?v=20261203-payment-choices"></head>
 <body class="workspace" th:attr="data-api=${api},data-mode=${mode},data-role=${workspaceRole},data-page=${pageKey},data-secondary-api=${secondaryApi},data-vnpay-enabled=${vnpayEnabled},data-can-update=${canUpdateOrders},data-can-stock=${canManageStock},data-can-export=${canExport}">
 <th:block th:replace="~{store/layout :: top(false, 'main', 'account')}"></th:block>
 <div class="work-shell">
@@ -29,6 +29,6 @@
 <script th:if="${mode == 'inventory'}" th:src="@{/js/images.js(v=20261129-dlg)}"></script>
 <script th:if="${loadDocuments}" th:src="@{/js/documents.js(v=20261124-walk)}"></script>
 <script th:src="@{/js/return-to.js(v=20261124-walk)}"></script>
-<script th:src="@{/js/workspace.js(v=20261202-admin-accounts)}"></script>
+<script th:src="@{/js/workspace.js(v=20261203-payment-choices)}"></script>
 <script th:if="${mode == 'profile'}" th:src="@{/js/profile.js(v=20261129-dlg2)}"></script>
 <th:block th:replace="~{store/layout :: chat}"></th:block></body></html>

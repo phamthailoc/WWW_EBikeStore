@@ -83,6 +83,7 @@ public class PdfKnowledgeBaseService {
         }
 
         List<KnowledgeSnippet> snippets = indexedChunks.stream()
+            .filter(chunk -> !chunk.normalizedText().contains("tra gop"))
             .map(chunk -> scoreChunk(chunk, normalizedQuery, queryTokens))
             .filter(scoredChunk -> scoredChunk.score() >= properties.getMinScore())
             .sorted(Comparator
@@ -197,7 +198,6 @@ public class PdfKnowledgeBaseService {
         score += scoreDomainPhrase(normalizedQuery, chunk.normalizedText(), normalizedSourceName, "doi tra", 7);
         score += scoreDomainPhrase(normalizedQuery, chunk.normalizedText(), normalizedSourceName, "hau mai", 5);
         score += scoreDomainPhrase(normalizedQuery, chunk.normalizedText(), normalizedSourceName, "thanh toan", 7);
-        score += scoreDomainPhrase(normalizedQuery, chunk.normalizedText(), normalizedSourceName, "tra gop", 6);
         score += scoreDomainPhrase(normalizedQuery, chunk.normalizedText(), normalizedSourceName, "sac pin", 7);
         score += scoreDomainPhrase(normalizedQuery, chunk.normalizedText(), normalizedSourceName, "an toan", 5);
 

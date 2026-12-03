@@ -796,10 +796,10 @@ class ChatbotServiceTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"Mua xe trả góp lãi suất bao nhiêu?", "Có trả góp không?", "Trả góp được không?", "tra gop duoc khong"})
-    void installmentQuestionsAreNotAnsweredWithTheReturnPolicy(String message) {
+    void installmentQuestionsOnlyShowTheAvailablePaymentMethods(String message) {
         ChatbotResponse response = ask(message);
-        assertThat(response.answer()).as(message).doesNotContain("đổi trả");
-        assertThat(response.answer()).as(message).contains("gợi ý xe theo ngân sách");
+        assertThat(response.matchedIntent()).isEqualTo("payment_methods");
+        assertThat(response.answer()).as(message).contains("thanh toán khi nhận xe", "VNPay").doesNotContain("trả góp", "đổi trả");
     }
 
     @Test

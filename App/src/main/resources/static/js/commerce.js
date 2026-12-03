@@ -70,7 +70,7 @@
     if(!validItems(items)){target.innerHTML='<div class="commerce-empty"><h2>' + 'Cần kiểm tra lại giỏ hàng' + '</h2><p>' + 'Một số xe hoặc màu không còn đủ số lượng bạn chọn.' + '</p><a class="commerce-button" href="/cart">' + 'Xem giỏ hàng' + '</a><a href="/products">' + 'Chọn lại mẫu xe' + '</a></div>';return;}
     if(!buyNow)C.write(items);
     const stores=showrooms.filter(s=>s.active!==false);
-    target.innerHTML=`<form id="checkoutForm" class="commerce-layout checkout-layout"><div class="checkout-forms"><section class="commerce-card"><h2>${'Thông tin người nhận'}</h2><div class="contact-grid"><label><span class="field-label">${'Họ và tên'} <b>*</b></span><input name="customerName" autocomplete="name" maxlength="100" required placeholder="${'Họ và tên người nhận'}"></label><label><span class="field-label">${'Số điện thoại'} <b>*</b></span><input name="phoneNumber" type="tel" autocomplete="tel" pattern="0[0-9]{9,10}" required placeholder="${'Số điện thoại liên hệ'}"></label><label class="wide-field"><span class="field-label">Email <b>*</b></span><input name="customerEmail" type="email" autocomplete="email" required placeholder="${'Email nhận thông tin đơn hàng'}"></label></div></section><section class="commerce-card delivery-card"><h2>${'Yêu cầu nhận hàng'}</h2><div class="delivery-options"><label><input type="radio" name="deliveryMethod" value="HOME_DELIVERY" checked> ${'Giao hàng tại nhà'}</label><label><input type="radio" name="deliveryMethod" value="STORE_PICKUP"> ${'Nhận tại cửa hàng'}</label></div><div id="homeDeliveryFields" class="delivery-fields"><label id="savedAddressRow" hidden><span class="field-label">${'Địa chỉ đã lưu'}</span><select id="savedAddress"></select></label><label><span class="field-label">${'Tỉnh/Thành phố'} <b>*</b></span><select name="province" required><option value="">${'Chọn Tỉnh/Thành phố'}</option>${provinces.map(p=>`<option value="${e(p)}">${e(p)}</option>`).join('')}</select></label><label><span class="field-label">${'Địa chỉ nhận hàng'} <b>*</b></span><input name="detailedAddress" autocomplete="street-address" minlength="10" maxlength="500" required placeholder="${'Số nhà, tên đường, phường/xã'}"></label></div><div id="storePickupFields" class="delivery-fields" hidden><label class="showroom-search"><span class="sr-only">${'Tìm cửa hàng nhận xe'}</span><input id="showroomSearch" type="search" placeholder="${'Tìm kiếm cửa hàng, địa chỉ...'}" aria-label="${'Tìm cửa hàng nhận xe'}"></label><div id="showroomResults" class="showroom-results" role="group" aria-label="${'Danh sách cửa hàng'}"></div></div><label class="seller-note">${'Ghi chú cho người bán'}<textarea name="notes" maxlength="1000" placeholder="${'Ghi chú cho người bán'}"></textarea></label></section><section class="commerce-card"><h2>${'Thanh toán và dịch vụ'}</h2><label>${'Phương thức thanh toán'}<select name="paymentMethod"><option value="PAY_LATER">${'Thanh toán khi nhận xe'}</option>${vnpayEnabled?'<option value="VNPAY">' + 'Thanh toán online qua VNPay' + '</option>':''}<option value="INSTALLMENT">${'Trả góp (mô phỏng)'}</option></select></label><div id="installmentCheckout" class="installment-box" hidden></div><div id="registrationBlock"><label class="registration-option"><input type="checkbox" name="includeRegistrationService"> ${'Hỗ trợ đăng ký biển số tại cửa hàng'} <strong id="registrationServicePrice"></strong></label><p class="registration-note" id="registrationNote"></p></div></section></div><aside class="commerce-card checkout-summary"><div class="commerce-card-heading"><h2>${'Đơn hàng của bạn'}</h2><a href="${buyNow?'/product/'+encodeURIComponent(items[0].slug):'/cart'}">${'Chỉnh sửa'}</a></div>${items.map(line).join('')}<div class="promo-field"><label for="discountCode">${'Mã khuyến mãi'}</label><div><input id="discountCode" name="discountCode" autocomplete="off" placeholder="${'Nhập mã khuyến mãi'}"><button type="button" id="applyPromo">${'Áp dụng'}</button><button type="button" id="removePromo" class="text-button" hidden>${'Bỏ mã'}</button></div></div><div id="checkoutQuote" aria-live="polite"></div>${bulkPurchaseWarning(items)}<button type="submit" id="placeOrder" class="commerce-button" disabled>${'Đặt hàng'}</button><p class="checkout-confirmation">${'Kiểm tra thông tin và hình thức nhận hàng trước khi đặt đơn.'}</p><div id="checkoutError" class="commerce-error" role="alert" hidden></div></aside></form>`;
+    target.innerHTML=`<form id="checkoutForm" class="commerce-layout checkout-layout"><div class="checkout-forms"><section class="commerce-card"><h2>${'Thông tin người nhận'}</h2><div class="contact-grid"><label><span class="field-label">${'Họ và tên'} <b>*</b></span><input name="customerName" autocomplete="name" maxlength="100" required placeholder="${'Họ và tên người nhận'}"></label><label><span class="field-label">${'Số điện thoại'} <b>*</b></span><input name="phoneNumber" type="tel" autocomplete="tel" pattern="0[0-9]{9,10}" required placeholder="${'Số điện thoại liên hệ'}"></label><label class="wide-field"><span class="field-label">Email <b>*</b></span><input name="customerEmail" type="email" autocomplete="email" required placeholder="${'Email nhận thông tin đơn hàng'}"></label></div></section><section class="commerce-card delivery-card"><h2>${'Yêu cầu nhận hàng'}</h2><div class="delivery-options"><label><input type="radio" name="deliveryMethod" value="HOME_DELIVERY" checked> ${'Giao hàng tại nhà'}</label><label><input type="radio" name="deliveryMethod" value="STORE_PICKUP"> ${'Nhận tại cửa hàng'}</label></div><div id="homeDeliveryFields" class="delivery-fields"><label id="savedAddressRow" hidden><span class="field-label">${'Địa chỉ đã lưu'}</span><select id="savedAddress"></select></label><label><span class="field-label">${'Tỉnh/Thành phố'} <b>*</b></span><select name="province" required><option value="">${'Chọn Tỉnh/Thành phố'}</option>${provinces.map(p=>`<option value="${e(p)}">${e(p)}</option>`).join('')}</select></label><label><span class="field-label">${'Địa chỉ nhận hàng'} <b>*</b></span><input name="detailedAddress" autocomplete="street-address" minlength="10" maxlength="500" required placeholder="${'Số nhà, tên đường, phường/xã'}"></label></div><div id="storePickupFields" class="delivery-fields" hidden><label class="showroom-search"><span class="sr-only">${'Tìm cửa hàng nhận xe'}</span><input id="showroomSearch" type="search" placeholder="${'Tìm kiếm cửa hàng, địa chỉ...'}" aria-label="${'Tìm cửa hàng nhận xe'}"></label><div id="showroomResults" class="showroom-results" role="group" aria-label="${'Danh sách cửa hàng'}"></div></div><label class="seller-note">${'Ghi chú cho người bán'}<textarea name="notes" maxlength="1000" placeholder="${'Ghi chú cho người bán'}"></textarea></label></section><section class="commerce-card"><h2>${'Thanh toán và dịch vụ'}</h2><label>${'Phương thức thanh toán'}<select name="paymentMethod"><option value="PAY_LATER">${'Thanh toán khi nhận xe'}</option>${vnpayEnabled?'<option value="VNPAY">' + 'Thanh toán online qua VNPay' + '</option>':''}</select></label><div id="registrationBlock"><label class="registration-option"><input type="checkbox" name="includeRegistrationService"> ${'Hỗ trợ đăng ký biển số tại cửa hàng'} <strong id="registrationServicePrice"></strong></label><p class="registration-note" id="registrationNote"></p></div></section></div><aside class="commerce-card checkout-summary"><div class="commerce-card-heading"><h2>${'Đơn hàng của bạn'}</h2><a href="${buyNow?'/product/'+encodeURIComponent(items[0].slug):'/cart'}">${'Chỉnh sửa'}</a></div>${items.map(line).join('')}<div class="promo-field"><label for="discountCode">${'Mã khuyến mãi'}</label><div><input id="discountCode" name="discountCode" autocomplete="off" placeholder="${'Nhập mã khuyến mãi'}"><button type="button" id="applyPromo">${'Áp dụng'}</button><button type="button" id="removePromo" class="text-button" hidden>${'Bỏ mã'}</button></div></div><div id="checkoutQuote" aria-live="polite"></div>${bulkPurchaseWarning(items)}<button type="submit" id="placeOrder" class="commerce-button" disabled>${'Đặt hàng'}</button><p class="checkout-confirmation">${'Kiểm tra thông tin và hình thức nhận hàng trước khi đặt đơn.'}</p><div id="checkoutError" class="commerce-error" role="alert" hidden></div></aside></form>`;
     const form=document.querySelector('#checkoutForm'),submit=form.querySelector('#placeOrder');
     let selectedStore=null,sequence=0,quoteValid=false,submitting=false,redirecting=false,promoRejected=false;
     const promoInput=form.elements.discountCode,removePromo=form.querySelector('#removePromo');
@@ -113,8 +113,6 @@
       form.querySelectorAll('[name="pickupShowroomId"]').forEach(input=>{input.disabled=home;}); // not `required`: the shop is checked on submit so the message can be shown next to the list
     }
     renderStores();updateDelivery();
-    // V24: the instalment application (installment.js); it only shows while "Trả góp" is the chosen payment method
-    const installment=window.KineticInstallment?window.KineticInstallment.checkout(form.querySelector('#installmentCheckout')):null;
     // Email confirmation (UC-06): send a code, type it in, and order with the verified session. A code can be
     // asked for again after the server's waiting time; changing the email throws the confirmation away.
     let verification=null;
@@ -155,12 +153,12 @@
         finally{verify.disabled=false}
       });
     }
-    // Do not overwrite a field that the buyer has edited while the profile request was in flight.
+    // Keep values the buyer enters while the saved addresses are loading.
     const editedCheckoutFields=new Set();
     const rememberEdit=event=>{if(event.target.name)editedCheckoutFields.add(event.target.name)};
     form.addEventListener('input',rememberEdit);
     form.addEventListener('change',rememberEdit);
-    // Contact details and the default saved address are optional conveniences for signed-in customers.
+    // Prefill contact details and use the first saved address when none is marked as default.
     (async()=>{
       try{
         const asJson=url=>fetch(url,{credentials:'same-origin',headers:{Accept:'application/json'}}).then(r=>r.ok?r.json():null);
@@ -173,7 +171,8 @@
         fillBlank('customerName',[profile.firstName,profile.lastName].filter(Boolean).join(' ').trim());
         fillBlank('customerEmail',profile.email);
         fillBlank('phoneNumber',profile.phoneNumber);
-        const saved=((await asJson('/api/v1/users/'+profile.userId+'/addresses'))||[]).filter(a=>provinces.includes(a.city));
+        const saved=((await asJson('/api/v1/users/'+profile.userId+'/addresses'))||[])
+          .filter(a=>provinces.includes(a.city)&&a.street?.trim());
         if(!saved.length)return;
         const pick=form.querySelector('#savedAddress');
         pick.innerHTML='<option value="">' + 'Nhập địa chỉ khác' + '</option>'+saved.map((a,i)=>'<option value="'+i+'">'+e(a.street)+', '+e(a.city)+(a.isDefault?' ' + '(mặc định)' + '':'')+'</option>').join('');
@@ -181,11 +180,20 @@
         const apply=a=>{
           form.elements.province.value=a?a.city:'';
           form.elements.detailedAddress.value=a?a.street:'';
-          form.elements.province.dispatchEvent(new Event('change',{bubbles:true}));
+          if(form.elements.deliveryMethod.value==='HOME_DELIVERY')updateQuote();
         };
         pick.addEventListener('change',()=>apply(pick.value===''?null:saved[Number(pick.value)]));
-        const fallback=saved.findIndex(a=>a.isDefault);
-        if(fallback>=0&&!editedCheckoutFields.has('province')&&!editedCheckoutFields.has('detailedAddress')&&!form.elements.province.value&&!form.elements.detailedAddress.value){pick.value=String(fallback);apply(saved[fallback]);}
+        const clearSelectionOnEdit=event=>{
+          if(['province','detailedAddress'].includes(event.target.name))pick.value='';
+        };
+        form.addEventListener('input',clearSelectionOnEdit);
+        form.addEventListener('change',clearSelectionOnEdit);
+        const defaultIndex=saved.findIndex(a=>a.isDefault===true);
+        if(!editedCheckoutFields.has('province')&&!editedCheckoutFields.has('detailedAddress')&&!form.elements.province.value&&!form.elements.detailedAddress.value){
+          const initialIndex=defaultIndex>=0?defaultIndex:0;
+          pick.value=String(initialIndex);
+          apply(saved[initialIndex]);
+        }
       }catch(ignored){/* the address book is optional */}
     })();
     form.querySelector('#showroomSearch').addEventListener('input',()=>{renderStores();updateDelivery();});
@@ -198,7 +206,6 @@
       }
       if(event.target.name==='deliveryMethod')updateDelivery();
       if(event.target.name==='pickupShowroomId')selectedStore=Number(event.target.value);
-      if(event.target.name==='paymentMethod'&&installment)installment.show(event.target.value==='INSTALLMENT');
       if(['includeRegistrationService','discountCode','deliveryMethod','province'].includes(event.target.name))updateQuote();
     });
     async function updateQuote(){
@@ -232,7 +239,6 @@
             ?'' + 'Giao tận nhà:' + ' '+selfService+'' + 'Cửa hàng chỉ hỗ trợ đăng ký khi bạn nhận xe tại cửa hàng.' + ' '
             :(q.registrationServiceAvailable?'' + 'Nếu không chọn,' + ' ':'' + 'Xe cần đăng ký biển số:' + ' ')+selfService;
         form.querySelector('#registrationNote').textContent=how+stateFee;
-        if(installment)installment.setTotal(q.totalAmount);
         quoteValid=true;submit.disabled=submitting;return true;
       }catch(error){if(current===sequence)box.innerHTML=`<p class="commerce-error">${e(error.message)}</p>`;return false;}
     }
@@ -246,12 +252,11 @@
       const errorBox=form.querySelector('#checkoutError');errorBox.hidden=true;clearFieldErrors();
       if(!home && (!selectedStore || !stores.some(s=>s.id===selectedStore))){const message='Vui lòng chọn cửa hàng nhận xe.';errorBox.textContent=message;errorBox.hidden=false;const list=form.querySelector('#showroomResults'),note=document.createElement('p');note.className='commerce-error field-error';note.id='error-showroom';note.textContent=message;list.after(note);list.setAttribute('aria-describedby','error-showroom');return;}
       if(emailOtpRequired&&(!verification||verification.email!==form.elements.customerEmail.value.trim())){errorBox.textContent='Vui lòng xác minh email trước khi đặt hàng.';errorBox.hidden=false;return;}
-      if(form.elements.paymentMethod.value==='INSTALLMENT'){const problem=installment?installment.error():'Chưa tải được bảng trả góp. Vui lòng thử lại.';if(problem){errorBox.textContent=problem;errorBox.hidden=false;return;}}
       submitting=true;submit.disabled=true;
       try{
         if(!await updateQuote())return;
         if(promoRejected){const message='Mã khuyến mãi chưa hợp lệ. Hãy sửa mã hoặc bấm "Bỏ mã" để đặt hàng không dùng mã.';errorBox.textContent=message;errorBox.hidden=false;promoInput.focus();return;}
-        const order=await request('/api/v1/orders',{customerName:form.elements.customerName.value.trim(),phoneNumber:form.elements.phoneNumber.value.trim(),customerEmail:form.elements.customerEmail.value.trim(),emailVerificationSessionId:verification?verification.id:null,deliveryMethod:form.elements.deliveryMethod.value,province:home?form.elements.province.value:null,pickupShowroomId:home?null:selectedStore,detailedAddress:home?form.elements.detailedAddress.value.trim():null,paymentMethod:form.elements.paymentMethod.value,discountCode:form.elements.discountCode.value.trim()||null,includeRegistrationService:form.elements.includeRegistrationService.checked,notes:form.elements.notes.value.trim(),items:items.map(i=>({productId:i.id,quantity:i.quantity,productVariantId:i.variantId||null})),installment:form.elements.paymentMethod.value==='INSTALLMENT'&&installment?installment.value():null},'POST',buyNow?undefined:{'X-Cart-Checkout':'1'});
+        const order=await request('/api/v1/orders',{customerName:form.elements.customerName.value.trim(),phoneNumber:form.elements.phoneNumber.value.trim(),customerEmail:form.elements.customerEmail.value.trim(),emailVerificationSessionId:verification?verification.id:null,deliveryMethod:form.elements.deliveryMethod.value,province:home?form.elements.province.value:null,pickupShowroomId:home?null:selectedStore,detailedAddress:home?form.elements.detailedAddress.value.trim():null,paymentMethod:form.elements.paymentMethod.value,discountCode:form.elements.discountCode.value.trim()||null,includeRegistrationService:form.elements.includeRegistrationService.checked,notes:form.elements.notes.value.trim(),items:items.map(i=>({productId:i.id,quantity:i.quantity,productVariantId:i.variantId||null}))},'POST',buyNow?undefined:{'X-Cart-Checkout':'1'});
         if(buyNow)sessionStorage.removeItem('kinetic_buy_now');
         else C.reload().catch(()=>{}); // the server has already taken the bought quantities out of the cart
         if(form.elements.paymentMethod.value==='VNPAY'){
@@ -276,7 +281,7 @@
       :awaitingVnPay
       ?`<p>${'Đơn hàng đã được tạo nhưng chưa thanh toán. Bấm nút bên dưới để thanh toán qua VNPay.'}</p>${order.vnpayError?`<p class="commerce-error" id="vnpayError">${'Chưa mở được trang VNPay:'} ${e(order.vnpayError)}</p>`:'<p class="commerce-error" id="vnpayError" hidden></p>'}<p><button type="button" class="commerce-button" id="payVnPay">${'Thanh toán qua VNPay'}</button></p>`
       :'<p>' + 'Cảm ơn bạn đã chọn KINETIC. Đơn hàng đang chờ xác nhận.' + '</p>';
-    target.innerHTML=`<section class="commerce-card order-success"><div class="success-check" aria-hidden="true">✓</div><h2>${'Đặt hàng thành công'}</h2>${intro}<strong class="order-number">${e(order.orderNumber)}</strong><div class="order-success-details"><p><span>${'Nhận hàng'}</span><strong>${shipment?.pickupShowroom?'Nhận tại cửa hàng':'Giao hàng tại nhà'}</strong></p><p><span>${'Người nhận'}</span><strong>${e(shipment?.recipientName||'')}</strong></p><p><span>${'Địa chỉ'}</span><strong>${e(shipment?.shippingAddress||'')}</strong></p>${order.items.map(item=>`<p><span>${e(item.productName)} · ${e(item.colorName||'')} × ${item.quantity}</span><strong>${money(item.lineTotal)}</strong></p>`).join('')}<p><span>${'Tổng thanh toán'}</span><strong>${money(order.totalAmount)}</strong></p></div><div class="success-actions"><a class="commerce-button" href="/customer/orders/${encodeURIComponent(order.id)}">Xem ??n h?ng c?a t?i</a><a class="commerce-button" href="/products">${'Tiếp tục mua sắm'}</a><a href="/cart">${'Xem giỏ hàng'}</a></div></section>`;
+    target.innerHTML=`<section class="commerce-card order-success"><div class="success-check" aria-hidden="true">✓</div><h2>${'Đặt hàng thành công'}</h2>${intro}<strong class="order-number">${e(order.orderNumber)}</strong><div class="order-success-details"><p><span>${'Nhận hàng'}</span><strong>${shipment?.pickupShowroom?'Nhận tại cửa hàng':'Giao hàng tại nhà'}</strong></p><p><span>${'Người nhận'}</span><strong>${e(shipment?.recipientName||'')}</strong></p><p><span>${'Địa chỉ'}</span><strong>${e(shipment?.shippingAddress||'')}</strong></p>${order.items.map(item=>`<p><span>${e(item.productName)} · ${e(item.colorName||'')} × ${item.quantity}</span><strong>${money(item.lineTotal)}</strong></p>`).join('')}<p><span>${'Tổng thanh toán'}</span><strong>${money(order.totalAmount)}</strong></p></div><div class="success-actions"><a class="commerce-button" href="/customer/orders/${encodeURIComponent(order.id)}">Xem đơn hàng của tôi</a><a class="commerce-button" href="/products">${'Tiếp tục mua sắm'}</a><a href="/cart">${'Xem giỏ hàng'}</a></div></section>`;
     const payButton=target.querySelector('#payVnPay');
     payButton?.addEventListener('click',async()=>{
       const errorBox=target.querySelector('#vnpayError');errorBox.hidden=true;payButton.disabled=true;

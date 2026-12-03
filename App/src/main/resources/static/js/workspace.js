@@ -226,7 +226,7 @@
     panel.innerHTML=`<div class="favorite-grid">${list.map(p=>{const image=p.images?.[0]||'/images/hero-fallback.svg';return `<article class="favorite-card"><a href="/product/${encodeURIComponent(p.slug)}"><img src="${escape(image)}" alt="${escape(p.name)}"><p class="eyebrow">${escape(p.category?.name||'KINETIC')}</p><h2>${escape(p.name)}</h2><p class="favorite-price">${escape(new Intl.NumberFormat('vi-VN').format(p.discountPrice||p.price))} ₫</p></a><div class="product-action"><a class="button compact ghost" href="/product/${encodeURIComponent(p.slug)}">${'Xem chi tiết'}</a><button class="table-action" data-action="remove-favorite" data-id="${p.id}">${'Bỏ yêu thích'}</button></div></article>`}).join('')}</div>`;
   };
   const renderPromotions=rows=>{promotions=Array.isArray(rows)?rows:[];const panel=document.querySelector('#promo-panel');if(!panel)return;panel.hidden=false;const tbl=document.querySelector('#promo-table');if(!promotions.length){tbl.querySelector('tbody').innerHTML='<tr><td>' + 'Chưa có chương trình.' + '</td></tr>';return}const keys=Object.keys(promotions[0]);tbl.querySelector('thead').innerHTML=`<tr>${keys.map(k=>`<th>${escape(label(k))}</th>`).join('')}<th>${'Thao tác'}</th></tr>`;tbl.querySelector('tbody').innerHTML=promotions.map(p=>`<tr>${keys.map(k=>`<td>${escape(human(p[k],k))}</td>`).join('')}<td><button class="table-action" data-action="promotion" data-id="${p.id}">${'Sửa ưu đãi'}</button></td></tr>`).join('')};
-  const renderMetrics=data=>{if(!data||typeof data!=='object')return;const entries=Object.entries(data).filter(([k,v])=>typeof v==='number'&&!/id$/i.test(k));metrics.innerHTML=entries.map(([k,v])=>`<article class="metric"><small>${escape(label(k))}</small><b>${escape(human(v,k))}</b></article>`).join('')};
+  const renderMetrics=data=>{if(!data||typeof data!=='object')return;const entries=Object.entries(data).filter(([k,v])=>typeof v==='number'&&!/id$/i.test(k)&&k!=='unpaidInstallmentDownPayments');metrics.innerHTML=entries.map(([k,v])=>`<article class="metric"><small>${escape(label(k))}</small><b>${escape(human(v,k))}</b></article>`).join('')};
   // Bar chart of revenue per period, drawn as inline SVG (no library); the table below is its text equivalent.
   const renderRevenueChart=points=>{
     let panel=document.querySelector('#report-chart');
@@ -465,7 +465,7 @@
   // ---- list filters (V5) ---------------------------------------------------------------
   // The manager's payment and customer lists filter on the server; the bar below only builds the query string.
   const paymentStatusOptions=[['','Mọi trạng thái'],['PENDING','Chờ thanh toán'],['PAID','Đã thanh toán'],['FAILED','Thất bại'],['CANCELLED','Đã hủy'],['REFUNDED','Đã hoàn tiền']];
-  const paymentMethodOptions=[['','Mọi phương thức'],['PAY_LATER','Thanh toán khi nhận xe'],['VNPAY','VNPay'],['INSTALLMENT','Trả góp (mô phỏng)']];
+  const paymentMethodOptions=[['','Mọi phương thức'],['PAY_LATER','Thanh toán khi nhận xe'],['VNPAY','VNPay']];
   // "Hết hàng" is none left, "Sắp hết" is 3 or fewer. A product with colours can still have one colour sold out,
   // so the exact colour is shown in the stock editor.
   const LOW_STOCK=3;
@@ -515,6 +515,7 @@
     for(const [name,value] of Object.entries(clientQuery)){
       out=out.filter(r=>name==='stockStatus'?r._stock===value:String(r[name])===value);
     }
+    if(page==='/admin/pricing')out=out.filter(row=>!/^INSTALLMENT_RATE_/.test(row.code||''));
     return out;
   };
   const withFilters=url=>{const query=new URLSearchParams(filterQuery);if(PAGED.includes(page))query.set('limit',rowLimit);return query.toString()?url+(url.includes('?')?'&':'?')+query:url};
@@ -596,7 +597,5 @@ renderTable(clientFiltered(data));renderWarrantyPager(data)}}catch(err){loading.
   const rideMenu=document.querySelector('.work-sidebar a[href="/manager/test-rides"]');
   if(rideMenu){const showWaiting=()=>fetch('/api/v1/manager/test-rides/backlog',{credentials:'same-origin',headers:{Accept:'application/json'}}).then(r=>r.ok?r.json():null).then(c=>{window.rideBacklog=c;window.dispatchEvent(new CustomEvent('testride:backlog',{detail:c}));rideMenu.querySelector('.menu-badge')?.remove();const n=c?c.pending:0;if(n>0){const b=document.createElement('span');b.className='menu-badge';b.textContent=n>99?'99+':String(n);b.title=`${n} yêu cầu đang chờ xác nhận.`;rideMenu.appendChild(b)}}).catch(()=>{});showWaiting();window.addEventListener('workspace:reload',showWaiting)}
   // V24: the same for the instalment applications that wait for a decision
-  const installMenu=document.querySelector('.work-sidebar a[href="/manager/installments"]');
-  if(installMenu){const showPending=()=>fetch('/api/v1/manager/installments/backlog',{credentials:'same-origin',headers:{Accept:'application/json'}}).then(r=>r.ok?r.json():null).then(c=>{installMenu.querySelector('.menu-badge')?.remove();const n=c?c.pending:0;if(n>0){const b=document.createElement('span');b.className='menu-badge';b.textContent=n>99?'99+':String(n);b.title=`${n} hồ sơ đang chờ duyệt.`;installMenu.appendChild(b)}}).catch(()=>{});showPending();window.addEventListener('workspace:reload',showPending)}
   if(page==='/admin/accounts'){const b=document.querySelector('#create-account');if(b)b.hidden=false}window.addEventListener('workspace:reload',()=>load());setupFilters();load();
 })();

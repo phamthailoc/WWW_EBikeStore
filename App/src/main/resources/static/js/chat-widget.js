@@ -156,7 +156,6 @@
     ['5 câu hỏi thường gặp', [
       ['Xe dưới 20 triệu', 'Cửa hàng có những mẫu xe điện nào dưới 20 triệu?'],
       ['Quãng đường mỗi lần sạc', 'Có mẫu xe nào đi được trên 60 km mỗi lần sạc?'],
-      ['Mua xe trả góp', 'Mua xe trả góp cần những điều kiện và giấy tờ gì?'],
       ['Thanh toán VNPay', 'Tôi thanh toán đơn mua xe qua VNPay như thế nào?'],
       ['Bảo hành xe', 'Xe được bảo hành bao lâu và bảo hành những bộ phận nào?']
     ]],

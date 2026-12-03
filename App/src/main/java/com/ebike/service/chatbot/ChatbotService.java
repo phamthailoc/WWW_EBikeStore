@@ -102,9 +102,15 @@ public class ChatbotService {
     }
 
     public ChatbotResponse ask(ChatbotAskRequest request) {
+        String question = request == null ? null : request.effectiveMessage();
+        if (question != null && mentionsInstallment(question)) {
+            return new ChatbotResponse(
+                "KINETIC hỗ trợ thanh toán khi nhận xe hoặc qua VNPay nếu khả dụng.",
+                "payment_methods", List.of());
+        }
         ChatbotAnalysis analysis = analyze(request);
         String aiAnswer = sanitizeAiAnswer(askGemini(analysis));
-        if (isUsableAiAnswer(aiAnswer)) {
+        if (isUsableAiAnswer(aiAnswer) && !mentionsInstallment(aiAnswer)) {
             return new ChatbotResponse(aiAnswer, "ai_rag_light", analysis.recommendations());
         }
 
@@ -117,6 +123,11 @@ public class ChatbotService {
         }
 
         return analysis.ruleBasedResponse();
+    }
+
+    private static boolean mentionsInstallment(String text) {
+        String folded = SearchTextFolder.fold(text).replaceAll("[^a-z0-9]+", " ");
+        return (" " + folded + " ").matches(".* (tra gop|tra dan|installments?|tieu dung tra cham) .*");
     }
 
     /** Any failure of the AI call (not only the network ones the client handles) degrades to the rule-based answer. */

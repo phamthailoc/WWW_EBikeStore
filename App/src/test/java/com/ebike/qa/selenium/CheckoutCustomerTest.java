@@ -209,10 +209,10 @@ class CheckoutCustomerTest extends QaBase {
     }
 
     @Test
-    void paymentMethodsOfferedAreCodVnpayAndInstallment() {
+    void paymentMethodsOfferedAreCodAndVnpay() {
         checkout(1);
         String options = String.valueOf(ui.js("return [...document.querySelectorAll('select[name=paymentMethod] option')].map(o=>o.value).join(',');"));
-        assertEquals("PAY_LATER,VNPAY,INSTALLMENT", options);
+        assertEquals("PAY_LATER,VNPAY", options);
     }
 
     @Test

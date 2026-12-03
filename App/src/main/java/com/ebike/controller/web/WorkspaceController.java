@@ -38,8 +38,11 @@ public class WorkspaceController {
             return "redirect:/customer/orders";
         }
         String role = path.startsWith("/admin") ? "admin" : path.startsWith("/manager") ? "manager" : "customer";
+        if (path.equals("/admin/installments") || path.equals("/manager/installments")) {
+            return "redirect:/" + role;
+        }
         // an Admin opens the staff queues under /admin/... to keep the Admin menu; the page is the same one as under /manager/...
-        String canonicalPath = path.replaceFirst("^/admin/(warranty|test-rides|installments|stock-receipts)$", "/manager/$1");
+        String canonicalPath = path.replaceFirst("^/admin/(warranty|test-rides|stock-receipts)$", "/manager/$1");
         String section = canonicalPath.substring(1);
         if (section.equals("customer/warranty") && authentication != null
             && authentication.getAuthorities().stream().noneMatch(a -> PermissionConstants.Customer.PROFILE_VIEW.equals(a.getAuthority()))) {
@@ -72,7 +75,6 @@ public class WorkspaceController {
             case "manager/test-rides" -> { title = m("staff.testRides", "Lịch lái thử"); api = "/api/v1/manager/test-rides"; description = m("staff.testRidesDesc", "Xác nhận và theo dõi lịch lái thử khách đặt."); }
             case "manager/stock-receipts" -> { title = m("staff.stockReceipts", "Phiếu nhập kho"); api = ""; description = m("staff.stockReceiptsDesc", "Ghi nhận hàng nhập về từ nhà cung cấp; mỗi phiếu cộng tồn kho và ghi vào lịch sử."); mode = "stockreceipt"; }
             case "admin/catalog" -> { title = m("staff.catalog", "Danh mục sản phẩm"); api = ""; description = m("staff.catalogDesc", "Thêm, sửa, xóa xe và loại sản phẩm; tồn kho vẫn đi theo phiếu nhập kho và đơn hàng."); mode = "catalog"; }
-            case "manager/installments" -> { title = m("staff.installments", "Hồ sơ trả góp"); api = "/api/v1/manager/installments"; description = m("staff.installmentsDesc", "Duyệt hoặc từ chối hồ sơ trả góp mô phỏng khách gửi khi đặt hàng."); mode = "installment"; }
             case "manager/customers" -> { title = m("staff.9", "Khách hàng"); api = "/api/v1/manager/customers"; description = m("staff.10", "Danh sách khách hàng và lịch sử mua."); }
             case "manager/inventory", "manager/products", "admin/inventory", "admin/products" -> { title = m("staff.11", "Kho sản phẩm"); api = "/api/v1/products"; description = m("staff.12", "Theo dõi tồn kho và tình trạng xe."); mode = "inventory"; }
             case "manager/reports" -> { title = m("staff.13", "Báo cáo doanh thu"); api = "/api/v1/manager/revenue-report"; description = m("staff.14", "Tổng hợp hoạt động kinh doanh."); mode = "dashboard"; }
@@ -91,8 +93,8 @@ public class WorkspaceController {
         boolean canManageStock = authentication != null
             && authentication.getAuthorities().stream().anyMatch(a -> PermissionConstants.ProductManagement.PRODUCT_MANAGE_STOCK.equals(a.getAuthority()));
         List<Link> baseLinks = switch (role) {
-            case "admin" -> List.of(new Link(m("staff.29", "Tổng quan"), "/admin"), new Link(m("staff.30", "Sản phẩm"), "/admin/products"), new Link(m("staff.31", "Kho hàng"), "/admin/inventory"), new Link(m("staff.32", "Giá & khuyến mãi"), "/admin/pricing"), new Link(m("staff.33", "Tài khoản"), "/admin/accounts"), new Link(m("staff.34", "Vai trò"), "/admin/roles"), new Link(m("staff.35", "Nhật ký"), "/admin/audit-logs"), new Link(m("staff.25", "Người dùng"), "/admin/users"), new Link(m("staff.warrantyMenu", "Bảo hành"), "/admin/warranty"), new Link(m("staff.testRideMenu", "Lái thử"), "/admin/test-rides"), new Link(m("staff.installmentMenu", "Trả góp"), "/admin/installments"));
-            case "manager" -> List.of(new Link(m("staff.29", "Tổng quan"), "/manager"), new Link(m("staff.36", "Đơn hàng"), "/manager/orders"), new Link(m("staff.5", "Thanh toán"), "/manager/payments"), new Link(m("staff.9", "Khách hàng"), "/manager/customers"), new Link(m("staff.37", "Hỗ trợ"), "/manager/support"), new Link(m("staff.warrantyMenu", "Bảo hành"), "/manager/warranty"), new Link(m("staff.testRideMenu", "Lái thử"), "/manager/test-rides"), new Link(m("staff.installmentMenu", "Trả góp"), "/manager/installments"), new Link(m("staff.31", "Kho hàng"), "/manager/inventory"), new Link(m("staff.30", "Sản phẩm"), "/manager/products"), new Link(m("staff.38", "Báo cáo"), "/manager/reports"));
+            case "admin" -> List.of(new Link(m("staff.29", "Tổng quan"), "/admin"), new Link(m("staff.30", "Sản phẩm"), "/admin/products"), new Link(m("staff.31", "Kho hàng"), "/admin/inventory"), new Link(m("staff.32", "Giá & khuyến mãi"), "/admin/pricing"), new Link(m("staff.33", "Tài khoản"), "/admin/accounts"), new Link(m("staff.34", "Vai trò"), "/admin/roles"), new Link(m("staff.35", "Nhật ký"), "/admin/audit-logs"), new Link(m("staff.25", "Người dùng"), "/admin/users"), new Link(m("staff.warrantyMenu", "Bảo hành"), "/admin/warranty"), new Link(m("staff.testRideMenu", "Lái thử"), "/admin/test-rides"));
+            case "manager" -> List.of(new Link(m("staff.29", "Tổng quan"), "/manager"), new Link(m("staff.36", "Đơn hàng"), "/manager/orders"), new Link(m("staff.5", "Thanh toán"), "/manager/payments"), new Link(m("staff.9", "Khách hàng"), "/manager/customers"), new Link(m("staff.37", "Hỗ trợ"), "/manager/support"), new Link(m("staff.warrantyMenu", "Bảo hành"), "/manager/warranty"), new Link(m("staff.testRideMenu", "Lái thử"), "/manager/test-rides"), new Link(m("staff.31", "Kho hàng"), "/manager/inventory"), new Link(m("staff.30", "Sản phẩm"), "/manager/products"), new Link(m("staff.38", "Báo cáo"), "/manager/reports"));
             default -> List.of(new Link(m("menu.orders", "Đơn hàng"), "/customer/orders"),
                 new Link("Xe yêu thích", "/favorites"), new Link("Lịch lái thử", "/customer/test-rides"),
                 new Link("Bảo hành của tôi", "/customer/warranty"), new Link(m("menu.profile", "Hồ sơ"), "/customer/profile"));
